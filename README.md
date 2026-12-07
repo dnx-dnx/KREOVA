@@ -43,3 +43,11 @@ KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para Gi
 - Se comprueba que cada bloque produzca salida 4× y que el lienzo final mida exactamente cuatro veces el original.
 - Límite de entrada: 2 megapíxeles; límite de salida: 36 megapíxeles para proteger dispositivos móviles.
 - Si WebGPU falla durante un bloque, se reintenta con WASM.
+
+
+## KREOVA Enhance 0.7.5
+- La carga de Enhance utiliza `createImageBitmap` sobre el archivo seleccionado para leer y procesar sus dimensiones originales, con alternativa de decodificación mediante `Image`.
+- La interfaz informa las dimensiones reales del archivo fuente y la resolución 4× esperada.
+- Antes de exportar se verifica que la salida conserve exactamente cuatro veces el ancho y el alto del original; si no coincide, se cancela la exportación.
+- Se mantiene Real-ESRGAN por bloques y el fallback WebGPU → WASM.
+- Límite actual para superresolución IA: 2 MP de entrada y 36 MP de salida para dispositivos móviles.

@@ -152,7 +152,7 @@ function downloadConvertedImage(){
 const AI_MODEL_URL="https://huggingface.co/openpixels-app/browser-models/resolve/e618190d21568175ea4d6d73a85dc599c4e36139/realesr_general_x4v3.onnx";
 const AI_MODEL_SHA256="0e121299bf9b23a764d3f9e2120d0d0727d5ac5032e03a46cb78d28bcc7c6872";
 const AI_MODEL_DB="kreova-ai-models",AI_MODEL_KEY="realesr-general-x4v3";
-let enhanceFile=null,enhanceImage=null,enhanceSourceUrl=null,enhancedBlob=null,enhancedUrl=null,ortReady=null,aiModelPromise=null;
+let enhanceFile=null,enhanceImage=null,enhanceBitmap=null,enhanceSourceUrl=null,enhancedBlob=null,enhancedUrl=null,ortReady=null,aiModelPromise=null;
 function aiStatus(t,error=false){const e=$("enhanceStatus");if(e){e.textContent=t;e.classList.toggle("error",error);}}
 function openAiDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(AI_MODEL_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("models"))r.result.createObjectStore("models");};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function getCachedModel(){const d=await openAiDB();return new Promise((resolve,reject)=>{const r=d.transaction("models").objectStore("models").get(AI_MODEL_KEY);r.onsuccess=()=>{d.close();resolve(r.result||null);};r.onerror=()=>{d.close();reject(r.error);};});}
@@ -179,7 +179,30 @@ async function fetchAiModel(){
 }
 async function createAiSession(provider){const ort=await loadOrt();ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";const model=await fetchAiModel();const bytes=await model.arrayBuffer();const session=await ort.InferenceSession.create(bytes,{executionProviders:[provider],graphOptimizationLevel:"all"});return {ort,session,provider,modelBytes:bytes};}
 async function getAiSession(){if(aiModelPromise)return aiModelPromise;aiModelPromise=(async()=>{try{return await createAiSession("webgpu");}catch(_){return await createAiSession("wasm");}})();try{return await aiModelPromise;}catch(e){aiModelPromise=null;throw e;}}
-function loadEnhanceFile(file){if(!file)return;if(!file.type.startsWith("image/")){aiStatus("Selecciona un archivo de imagen compatible.",true);return;}if(enhanceSourceUrl)URL.revokeObjectURL(enhanceSourceUrl);enhanceFile=file;enhanceImage=null;enhanceSourceUrl=URL.createObjectURL(file);const im=new Image();im.onload=()=>{enhanceImage=im;$("enhanceOriginal").src=enhanceSourceUrl;$("enhanceSourceInfo").textContent=`${file.name} · ${im.naturalWidth} × ${im.naturalHeight} px · ${formatBytes(file.size)}`;$("enhanceSourceInfo").classList.remove("hidden");$("runEnhance").disabled=false;$("enhanceResult").classList.add("hidden");aiStatus("Imagen lista. Descarga el modelo IA o inicia la mejora.");};im.onerror=()=>{URL.revokeObjectURL(enhanceSourceUrl);enhanceSourceUrl=null;enhanceFile=null;enhanceImage=null;$("runEnhance").disabled=true;aiStatus("El navegador no pudo decodificar esta imagen. Prueba JPG, PNG o WebP.",true);};im.src=enhanceSourceUrl;}
+async function loadEnhanceFile(file){
+ if(!file)return;
+ if(!file.type.startsWith("image/")){aiStatus("Selecciona un archivo de imagen compatible.",true);return;}
+ if(enhanceSourceUrl)URL.revokeObjectURL(enhanceSourceUrl);
+ if(enhanceBitmap){try{enhanceBitmap.close();}catch(_){}}
+ enhanceFile=file;enhanceImage=null;enhanceBitmap=null;enhanceSourceUrl=URL.createObjectURL(file);
+ $("runEnhance").disabled=true;aiStatus("Leyendo el archivo original…");
+ try{
+  if("createImageBitmap" in window){
+   try{enhanceBitmap=await createImageBitmap(file,{imageOrientation:"from-image"});}catch(_){enhanceBitmap=await createImageBitmap(file);}
+   if(!enhanceBitmap.width||!enhanceBitmap.height)throw Error("El archivo no contiene dimensiones de imagen válidas.");
+   const preview=new Image();preview.src=enhanceSourceUrl;await preview.decode().catch(()=>{});enhanceImage=preview;
+   $("enhanceOriginal").src=enhanceSourceUrl;
+   $("enhanceSourceInfo").textContent=`Archivo original: ${file.name} · ${enhanceBitmap.width} × ${enhanceBitmap.height} px · ${formatBytes(file.size)}`;
+  }else{
+   const im=new Image();im.src=enhanceSourceUrl;await im.decode();enhanceImage=im;
+   $("enhanceOriginal").src=enhanceSourceUrl;
+   $("enhanceSourceInfo").textContent=`Archivo original: ${file.name} · ${im.naturalWidth} × ${im.naturalHeight} px · ${formatBytes(file.size)}`;
+  }
+  $("enhanceSourceInfo").classList.remove("hidden");$("runEnhance").disabled=false;$("enhanceResult").classList.add("hidden");
+  const sw=enhanceBitmap?enhanceBitmap.width:enhanceImage.naturalWidth,sh=enhanceBitmap?enhanceBitmap.height:enhanceImage.naturalHeight;
+  aiStatus(`Imagen original cargada: ${sw} × ${sh}. La salida IA esperada será ${sw*4} × ${sh*4} px.`);
+ }catch(err){URL.revokeObjectURL(enhanceSourceUrl);enhanceSourceUrl=null;enhanceFile=null;enhanceImage=null;if(enhanceBitmap){try{enhanceBitmap.close();}catch(_){}}enhanceBitmap=null;$("runEnhance").disabled=true;aiStatus(err.message||"El navegador no pudo leer la imagen original.",true);}
+}
 function setAiProgress(p,t){$("enhanceProgress").classList.remove("hidden");$("enhanceProgressBar").value=p;$("enhanceProgressPct").textContent=Math.round(p)+"%";$("enhanceProgressText").textContent=t;}
 function makeTensorInput(canvas,ort){const ctx=canvas.getContext("2d",{willReadFrequently:true}),im=ctx.getImageData(0,0,canvas.width,canvas.height),w=canvas.width,h=canvas.height,data=new Float32Array(3*w*h);for(let i=0;i<w*h;i++){data[i]=im.data[i*4]/255;data[w*h+i]=im.data[i*4+1]/255;data[2*w*h+i]=im.data[i*4+2]/255;}return new ort.Tensor("float32",data,[1,3,h,w]);}
 async function runModelTile(tileCanvas,runtime){
@@ -240,7 +263,34 @@ async function runRealEsrgan(sourceCanvas){
  return output;
 }
 function applyEnhanceFilters(canvas){const sharp=Number($("enhanceSharp").value)/100,denoise=Number($("enhanceDenoise").value)/100,light=Number($("enhanceLight").value),color=Number($("enhanceColor").value);const out=document.createElement("canvas");out.width=canvas.width;out.height=canvas.height;const ctx=out.getContext("2d");ctx.filter=`brightness(${100+light}%) saturate(${color}%)`;ctx.drawImage(canvas,0,0);ctx.filter="none";if(denoise>0){const small=document.createElement("canvas");small.width=Math.max(1,Math.round(out.width*(1-denoise*.035)));small.height=Math.max(1,Math.round(out.height*(1-denoise*.035)));small.getContext("2d").drawImage(out,0,0,small.width,small.height);ctx.globalAlpha=Math.min(.45,denoise*.45);ctx.drawImage(small,0,0,out.width,out.height);ctx.globalAlpha=1;}if(sharp>0){const temp=document.createElement("canvas");temp.width=out.width;temp.height=out.height;temp.getContext("2d").drawImage(out,0,0);ctx.globalAlpha=Math.min(.65,sharp*.65);ctx.filter="contrast(1.18) saturate(1.03)";ctx.drawImage(temp,0,0);ctx.filter="none";ctx.globalAlpha=1;}return out;}
-async function enhanceSelected(){if(!enhanceImage)return;const btn=$("runEnhance");btn.disabled=true;let canvas=document.createElement("canvas");canvas.width=enhanceImage.naturalWidth;canvas.height=enhanceImage.naturalHeight;canvas.getContext("2d").drawImage(enhanceImage,0,0);try{setAiProgress(5,"Preparando imagen…");if($("enhanceAi").checked){setAiProgress(12,"Cargando modelo de IA…");canvas=await runRealEsrgan(canvas);setAiProgress(82,"Aplicando restauración visual…");}else setAiProgress(45,"Aplicando ajustes visuales…");const finalCanvas=applyEnhanceFilters(canvas);setAiProgress(95,"Generando archivo…");const blob=await new Promise(resolve=>finalCanvas.toBlob(resolve,"image/png"));if(!blob)throw Error("No se pudo generar el resultado.");if(enhancedUrl)URL.revokeObjectURL(enhancedUrl);enhancedBlob=blob;enhancedUrl=URL.createObjectURL(blob);const name=(enhanceFile.name.replace(/\.[^.]+$/," ").trim()||"imagen")+"-mejorada.png";$("enhanceResultName").textContent=name;$("enhanceFinalPreview").src=enhancedUrl;$("enhanceOutput").src=enhancedUrl;$("enhanceOutput").classList.remove("hidden");$("enhancePlaceholder").classList.add("hidden");$("enhanceResultMeta").textContent=`${finalCanvas.width} × ${finalCanvas.height} px · ${formatBytes(blob.size)} · PNG`;$("enhanceResultInfo").textContent=$("enhanceAi").checked?"Superresolución IA 4× y ajustes visuales aplicados":"Ajustes visuales aplicados sin IA";$("enhanceResult").classList.remove("hidden");setAiProgress(100,"Completado");aiStatus("Mejora completada. Puedes descargar el resultado.");}catch(e){console.error(e);aiStatus(e.message||"No se pudo mejorar la imagen.",true);}finally{btn.disabled=false;setTimeout(()=>$("enhanceProgress").classList.add("hidden"),1800);}}
+async function enhanceSelected(){
+ if(!enhanceFile||(!enhanceBitmap&&!enhanceImage))return;
+ const btn=$("runEnhance");btn.disabled=true;
+ let canvas=document.createElement("canvas");
+ const sourceW=enhanceBitmap?enhanceBitmap.width:enhanceImage.naturalWidth;
+ const sourceH=enhanceBitmap?enhanceBitmap.height:enhanceImage.naturalHeight;
+ if(!sourceW||!sourceH){btn.disabled=false;aiStatus("No se pudieron leer las dimensiones del archivo original.",true);return;}
+ if(sourceW*sourceH>2000000&&$("enhanceAi").checked){btn.disabled=false;aiStatus(`La imagen original mide ${sourceW} × ${sourceH} (${(sourceW*sourceH/1e6).toFixed(2)} MP). El límite actual para IA en móviles es 2 MP.`,true);return;}
+ canvas.width=sourceW;canvas.height=sourceH;
+ const sourceCtx=canvas.getContext("2d");if(!sourceCtx){btn.disabled=false;aiStatus("No se pudo preparar el lienzo de la imagen.",true);return;}
+ sourceCtx.drawImage(enhanceBitmap||enhanceImage,0,0,sourceW,sourceH);
+ try{
+  setAiProgress(5,`Preparando original ${sourceW} × ${sourceH}…`);
+  if($("enhanceAi").checked){setAiProgress(12,"Cargando modelo de IA…");canvas=await runRealEsrgan(canvas);if(canvas.width!==sourceW*4||canvas.height!==sourceH*4)throw Error(`Verificación 4× fallida: original ${sourceW} × ${sourceH}; resultado ${canvas.width} × ${canvas.height}. No se exportó.`);setAiProgress(82,"Aplicando restauración visual…");}
+  else setAiProgress(45,"Aplicando ajustes visuales…");
+  const finalCanvas=applyEnhanceFilters(canvas);
+  if($("enhanceAi").checked&&(finalCanvas.width!==sourceW*4||finalCanvas.height!==sourceH*4))throw Error("La imagen final no conserva la escala 4× esperada. No se exportó.");
+  setAiProgress(95,"Generando archivo PNG…");
+  const blob=await new Promise(resolve=>finalCanvas.toBlob(resolve,"image/png"));if(!blob)throw Error("El navegador no pudo generar el PNG. Puede faltar memoria disponible.");
+  if(enhancedUrl)URL.revokeObjectURL(enhancedUrl);enhancedBlob=blob;enhancedUrl=URL.createObjectURL(blob);
+  const name=(enhanceFile.name.replace(/\.[^.]+$/," ").trim()||"imagen")+"-mejorada.png";
+  $("enhanceResultName").textContent=name;$("enhanceFinalPreview").src=enhancedUrl;$("enhanceOutput").src=enhancedUrl;$("enhanceOutput").classList.remove("hidden");$("enhancePlaceholder").classList.add("hidden");
+  $("enhanceResultMeta").textContent=`${finalCanvas.width} × ${finalCanvas.height} px · ${formatBytes(blob.size)} · PNG`;
+  $("enhanceResultInfo").textContent=$("enhanceAi").checked?`IA 4× verificada desde ${sourceW} × ${sourceH} px`:"Ajustes visuales aplicados sin IA";
+  $("enhanceResult").classList.remove("hidden");setAiProgress(100,"Completado");aiStatus($("enhanceAi").checked?`Mejora completada: ${sourceW} × ${sourceH} → ${finalCanvas.width} × ${finalCanvas.height} px.`:"Mejora completada. Puedes descargar el resultado.");
+ }catch(e){console.error(e);aiStatus(e.message||"No se pudo mejorar la imagen.",true);}
+ finally{btn.disabled=false;setTimeout(()=>$("enhanceProgress").classList.add("hidden"),1800);}
+}
 function downloadEnhanced(){if(!enhancedBlob||!enhancedUrl)return;const a=document.createElement("a");a.href=enhancedUrl;a.download=$("enhanceResultName").textContent;document.body.appendChild(a);a.click();a.remove();}
 
 async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar IndexedDB.");return;}await render();
@@ -270,7 +320,7 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=0.7.4",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
+ navigator.serviceWorker.register("./sw.js?v=0.7.5",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
 }
 const installButton=$("installApp");
 let installPrompt=null;
