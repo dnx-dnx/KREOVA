@@ -182,12 +182,13 @@ async function fetchAiModel(){
 }
 async function createAiSession(provider){setEnhanceDiag({stage:`Inicializando motor ${provider.toUpperCase()}`,engine:provider.toUpperCase()});const ort=await loadOrt();ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";const model=await fetchAiModel();const bytes=await model.arrayBuffer();const session=await ort.InferenceSession.create(bytes,{executionProviders:[provider],graphOptimizationLevel:"all"});return {ort,session,provider,modelBytes:bytes};}
 async function getAiSession(){if(aiModelPromise)return aiModelPromise;aiModelPromise=(async()=>{try{return await createAiSession("webgpu");}catch(webgpuError){setEnhanceDiag({stage:"WebGPU no disponible; cambiando a WASM",engine:"WASM (alternativo)",error:"WebGPU: "+(webgpuError.message||webgpuError)});return await createAiSession("wasm");}})();try{return await aiModelPromise;}catch(e){aiModelPromise=null;setEnhanceDiag({stage:"No se pudo iniciar el motor",engine:"Fallido",error:e.message||String(e)});throw e;}}
-async function loadEnhanceFile(file){
+async function loadEnhanceFile(file,sourceMethod="Selector de archivos"){
  if(!file)return;
- if(!file.type.startsWith("image/")){aiStatus("Selecciona un archivo de imagen compatible.",true);return;}
+ const imageExt=/\.(jpe?g|png|webp|bmp|gif|avif|heic|heif)$/i.test(file.name||"");
+ if(!(file.type||"").startsWith("image/")&&!imageExt){aiStatus(`El elemento seleccionado no parece una imagen (${file.type||"tipo desconocido"}). Elige un archivo de imagen.`,true);setEnhanceDiag({stage:"Archivo rechazado",source:`${file.name} · ${formatBytes(file.size)}`,error:"El archivo seleccionado no es una imagen."});return;}
  if(enhanceSourceUrl)URL.revokeObjectURL(enhanceSourceUrl);
  if(enhanceBitmap){try{enhanceBitmap.close();}catch(_){}}
- enhanceFile=file;enhanceImage=null;enhanceBitmap=null;enhanceSourceUrl=URL.createObjectURL(file);setEnhanceDiag({stage:"Leyendo archivo original",source:"Leyendo…",output:"Pendiente",engine:"No iniciado",tile:"—",error:"Ninguno"});
+ enhanceFile=file;enhanceImage=null;enhanceBitmap=null;enhanceSourceUrl=URL.createObjectURL(file);setEnhanceDiag({stage:"Leyendo archivo seleccionado",source:`${file.name} · ${formatBytes(file.size)} · ${sourceMethod}`,output:"Pendiente",engine:"No iniciado",tile:"—",error:"Ninguno"});
  $("runEnhance").disabled=true;aiStatus("Leyendo el archivo original…");
  try{
   if("createImageBitmap" in window){
@@ -195,17 +196,17 @@ async function loadEnhanceFile(file){
    if(!enhanceBitmap.width||!enhanceBitmap.height)throw Error("El archivo no contiene dimensiones de imagen válidas.");
    const preview=new Image();preview.src=enhanceSourceUrl;await preview.decode().catch(()=>{});enhanceImage=preview;
    $("enhanceOriginal").src=enhanceSourceUrl;
-   $("enhanceSourceInfo").textContent=`Archivo original: ${file.name} · ${enhanceBitmap.width} × ${enhanceBitmap.height} px · ${formatBytes(file.size)}`;
+   $("enhanceSourceInfo").textContent=`Archivo recibido: ${file.name} · ${enhanceBitmap.width} × ${enhanceBitmap.height} px · ${formatBytes(file.size)}`;
   }else{
    const im=new Image();im.src=enhanceSourceUrl;await im.decode();enhanceImage=im;
    $("enhanceOriginal").src=enhanceSourceUrl;
-   $("enhanceSourceInfo").textContent=`Archivo original: ${file.name} · ${im.naturalWidth} × ${im.naturalHeight} px · ${formatBytes(file.size)}`;
+   $("enhanceSourceInfo").textContent=`Archivo recibido: ${file.name} · ${im.naturalWidth} × ${im.naturalHeight} px · ${formatBytes(file.size)}`;
   }
   $("enhanceSourceInfo").classList.remove("hidden");$("runEnhance").disabled=false;$("enhanceResult").classList.add("hidden");
   const sw=enhanceBitmap?enhanceBitmap.width:enhanceImage.naturalWidth,sh=enhanceBitmap?enhanceBitmap.height:enhanceImage.naturalHeight;
-  const mp=(sw*sh/1e6).toFixed(2);setEnhanceDiag({stage:"Imagen cargada",source:`${sw} × ${sh} px (${mp} MP)`,output:`${sw*4} × ${sh*4} px esperado`,error:"Ninguno"});
-  aiStatus(`Archivo recibido: ${sw} × ${sh} px (${mp} MP). Salida 4× esperada: ${sw*4} × ${sh*4} px. KREOVA procesará estas dimensiones sin reducirlas.`);
-  if(sw<400||sh<400)aiStatus(`Advertencia: el archivo seleccionado parece una miniatura (${sw} × ${sh} px). Selecciona el archivo original desde la galería para obtener mejor resultado.`,true);
+  const mp=(sw*sh/1e6).toFixed(2);setEnhanceDiag({stage:"Imagen cargada",source:`${sw} × ${sh} px (${mp} MP) · ${formatBytes(file.size)} · ${sourceMethod}`,output:`${sw*4} × ${sh*4} px esperado`,error:"Ninguno"});
+  aiStatus(`Archivo recibido: ${sw} × ${sh} px (${mp} MP), ${formatBytes(file.size)}. Salida 4× esperada: ${sw*4} × ${sh*4} px. KREOVA procesa exactamente el archivo recibido; no puede recuperar píxeles que Android no entregue.`);
+  if(sw<800||sh<800){const warning=`El archivo recibido mide ${sw} × ${sh} px (${formatBytes(file.size)}). Puede ser una copia reducida entregada por el proveedor de galería. Usa “Buscar archivo original” y selecciónalo desde DCIM/Camera o Pictures.`;aiStatus(warning,true);setEnhanceDiag({stage:"Fuente de baja resolución detectada",error:warning});}
  }catch(err){URL.revokeObjectURL(enhanceSourceUrl);enhanceSourceUrl=null;enhanceFile=null;enhanceImage=null;if(enhanceBitmap){try{enhanceBitmap.close();}catch(_){}}enhanceBitmap=null;$("runEnhance").disabled=true;aiStatus(err.message||"El navegador no pudo leer la imagen original.",true);}
 }
 function setAiProgress(p,t){$("enhanceProgress").classList.remove("hidden");$("enhanceProgressBar").value=p;$("enhanceProgressPct").textContent=Math.round(p)+"%";$("enhanceProgressText").textContent=t;setEnhanceDiag({stage:t});}
@@ -319,7 +320,10 @@ $("convertImage").onclick=convertSelectedImage;
 $("downloadConverted").onclick=downloadConvertedImage;
 const drop=$("imageDrop");["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("dragover");}));["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("dragover");}));drop.addEventListener("drop",e=>loadImageFile(e.dataTransfer.files[0]));
 // KREOVA Enhance events
-$("enhanceInput").onchange=e=>loadEnhanceFile(e.target.files[0]);
+$("enhanceInput").onchange=e=>{loadEnhanceFile(e.target.files[0],"Galería Android");e.target.value="";};
+$("enhanceFileInput").onchange=e=>{loadEnhanceFile(e.target.files[0],"Selector de archivos");e.target.value="";};
+$("pickEnhanceGallery").onclick=()=>$("enhanceInput").click();
+$("pickEnhanceFile").onclick=()=>$("enhanceFileInput").click();
 $("downloadAiModel").onclick=async()=>{const b=$("downloadAiModel");b.disabled=true;try{await fetchAiModel();aiStatus("Modelo IA descargado y guardado en este dispositivo.");toast("Modelo IA listo para usar localmente.");}catch(e){console.error("KREOVA model download:",e);aiStatus(e.message||"No se pudo descargar el modelo.",true);}finally{b.disabled=false;}};
 $("runEnhance").onclick=enhanceSelected;$("downloadEnhanced").onclick=downloadEnhanced;
 $("enhancePreset").onchange=()=>{const presets={photo:[20,15,0,100],denoise:[12,65,5,100],detail:[65,5,0,110],illustration:[35,8,0,115]};const v=presets[$("enhancePreset").value];["enhanceSharp","enhanceDenoise","enhanceLight","enhanceColor"].forEach((id,i)=>{$(id).value=v[i];$(id+"Val").textContent=i===2?String(v[i]):v[i]+"%";});};

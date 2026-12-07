@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="KREOVA">
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
-  <link rel="manifest" href="manifest.json?v=0.7.7">
+  <link rel="manifest" href="manifest.json?v=0.7.8">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.7.7">
+  <link rel="stylesheet" href="styles.css?v=0.7.8">
 </head>
 <body>
 <div class="shell">
@@ -33,7 +33,7 @@
     </nav>
     <div class="side-bottom">
       <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-      <small>Versión 0.7.7 · KREOVA PWA</small>
+      <small>Versión 0.7.8 · KREOVA PWA</small>
     </div>
   </aside>
 
@@ -141,7 +141,7 @@
       <div class="enhance-grid">
         <section class="panel">
           <div class="panel-head"><div><h2>Imagen de origen</h2><p>Selecciona una fotografía o ilustración</p></div></div>
-          <label class="dropzone" id="enhanceDrop" for="enhanceInput"><span class="drop-icon">⇧</span><strong>Seleccionar o arrastrar una imagen</strong><small>JPG, PNG o WebP · Recomendado: imágenes de hasta 2 megapíxeles en móviles</small><input id="enhanceInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden></label>
+          <div class="dropzone" id="enhanceDrop"><span class="drop-icon">⇧</span><strong>Selecciona la imagen que deseas mejorar</strong><small>Si la galería entrega una versión pequeña, utiliza “Buscar archivo original” y entra en DCIM/Camera o Pictures.</small><div class="enhance-pick-actions"><button type="button" class="secondary" id="pickEnhanceGallery">Abrir galería</button><button type="button" class="primary" id="pickEnhanceFile">Buscar archivo original</button></div><input id="enhanceInput" type="file" accept="image/*" hidden><input id="enhanceFileInput" type="file" accept="*/*" hidden></div>
           <div id="enhanceSourceInfo" class="file-info hidden"></div>
           <div class="enhance-preview"><div><span>ORIGINAL</span><img id="enhanceOriginal" alt="Imagen original"></div><div><span>RESULTADO</span><img id="enhanceOutput" alt="Imagen mejorada" class="hidden"><div id="enhancePlaceholder" class="enhance-placeholder">El resultado aparecerá aquí</div></div></div>
         </section>
@@ -188,6 +188,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=0.7.7"></script>
+<script src="app.js?v=0.7.8"></script>
 </body>
 </html>

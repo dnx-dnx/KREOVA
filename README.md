@@ -68,3 +68,12 @@ KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para Gi
 - Alternativa WASM si WebGPU falla durante la inicialización o la inferencia.
 - Filtros finales aplicados por pequeños bloques sobre el mismo lienzo para reducir memoria.
 - Verificación estricta de dimensiones 4× antes de exportar.
+
+
+## KREOVA PWA 0.7.8 — selector de imagen y diagnóstico
+
+- Enhance ofrece dos rutas en Android: selector de galería y selector genérico de archivos.
+- Para evitar que el proveedor de fotos entregue una copia reducida, se puede abrir el selector de archivos y buscar el original en `DCIM/Camera` o `Pictures`.
+- El panel de diagnóstico registra nombre, tamaño, tipo MIME, dimensiones y método de selección.
+- KREOVA procesa exactamente los píxeles que recibe; no puede reconstruir la resolución original si Android o el proveedor de galería entrega una copia reducida.
+- No se modifica ni reinicializa la base IndexedDB `kreova-local`.
