@@ -1,4 +1,4 @@
-const CACHE="kreova-core-v0.3.2";
+const CACHE="kreova-core-v0.4.0";
 const FILES=["./","./index.html","./styles.css?v=0.3.1","./app.js?v=0.3.1","./manifest.json","./kreova-logo.jpg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()])));
