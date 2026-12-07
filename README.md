@@ -1,8 +1,8 @@
-# KREOVA PWA 0.7.1
+# KREOVA PWA 0.7.2
 
 KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para GitHub Pages.
 
-## Novedades 0.7.1
+## Novedades 0.7.2
 - KREOVA Enhance: superresolución IA 4× mediante Real-ESRGAN General x4v3 (ONNX Runtime Web).
 - El modelo se descarga bajo demanda y se almacena en una base IndexedDB independiente (`kreova-ai-models`).
 - Ajustes locales de enfoque, suavizado aproximado, iluminación y saturación.
