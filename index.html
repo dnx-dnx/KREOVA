@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="KREOVA — Open Creative Ecosystem">
+  <title>KREOVA — Open Creative Ecosystem</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="KREOVA inicio">
+        <div class="brand-mark">K<span>▶</span></div>
+        <div><strong>KREOVA</strong><small>OPEN CREATIVE ECOSYSTEM</small></div>
+      </a>
+      <nav>
+        <button class="nav-item active" data-view="home">⌂ <span>Inicio</span></button>
+        <button class="nav-item" data-view="projects">▤ <span>Mis proyectos</span></button>
+        <div class="nav-label">ESPACIO CREATIVO</div>
+        <button class="nav-item" data-module="voice">◖ <span>KREOVA Voice</span><em>Próximamente</em></button>
+        <button class="nav-item" data-module="edit">▣ <span>KREOVA Edit</span><em>Próximamente</em></button>
+        <button class="nav-item" data-module="studio">✧ <span>KREOVA Studio</span><em>Próximamente</em></button>
+        <button class="nav-item" data-module="convert">⇄ <span>KREOVA Convert</span><em>Próximamente</em></button>
+      </nav>
+      <div class="side-bottom">
+        <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
+        <small>Versión 0.1.0 · Prototipo inicial</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-button" id="menuButton" aria-label="Abrir menú">☰</button>
+        <div class="breadcrumb">KREOVA <span>/</span> <b id="currentSection">Inicio</b></div>
+        <div class="top-actions"><span class="privacy"><i></i> Tus archivos permanecen en tu dispositivo</span></div>
+      </header>
+
+      <section class="view" id="homeView">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span></span> OPEN CREATIVE ECOSYSTEM</div>
+            <h1>Tu espacio.<br><span>Tu creatividad.</span></h1>
+            <p>Un ecosistema multimedia abierto para crear, editar y transformar contenido desde tu navegador.</p>
+            <div class="hero-actions">
+              <button class="primary" id="newProjectHero">＋ Crear proyecto</button>
+              <button class="secondary" id="viewProjects">Ver mis proyectos</button>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="core-symbol"><span>K</span><b>▶</b></div>
+            <div class="orb orb-a"></div><div class="orb orb-b"></div><div class="orb orb-c"></div>
+          </div>
+        </div>
+
+        <div class="section-heading"><div><h2>Espacio creativo</h2><p>Cuatro áreas, un mismo ecosistema.</p></div></div>
+        <div class="module-grid">
+          <article class="module-card voice"><div class="module-icon">◖</div><div class="module-meta">AUDIO Y VOZ</div><h3>KREOVA Voice</h3><p>Grabación, edición de audio y herramientas de voz.</p><span class="coming">En desarrollo</span></article>
+          <article class="module-card edit"><div class="module-icon">▣</div><div class="module-meta">EDICIÓN DE VIDEO</div><h3>KREOVA Edit</h3><p>Línea de tiempo, clips, títulos y composición.</p><span class="coming">En desarrollo</span></article>
+          <article class="module-card studio"><div class="module-icon">✧</div><div class="module-meta">PRODUCCIÓN</div><h3>KREOVA Studio</h3><p>Herramientas para organizar producciones multimedia.</p><span class="coming">En desarrollo</span></article>
+          <article class="module-card convert"><div class="module-icon">⇄</div><div class="module-meta">CONVERSIÓN</div><h3>KREOVA Convert</h3><p>Conversión y preparación de archivos multimedia.</p><span class="coming">En desarrollo</span></article>
+        </div>
+
+        <div class="lower-grid">
+          <section class="panel"><div class="panel-head"><div><h2>Proyectos recientes</h2><p>Guardados en este dispositivo</p></div><button class="text-button" id="allProjects">Ver todos →</button></div><div id="recentProjects" class="project-list"><div class="empty">Todavía no tienes proyectos. Crea uno para comenzar.</div></div></section>
+          <section class="panel principles"><div class="panel-head"><div><h2>Filosofía KREOVA</h2><p>Un ecosistema abierto</p></div></div><div class="principle"><b>01</b><div><strong>Abierto</strong><small>Código público y contribuciones comunitarias.</small></div></div><div class="principle"><b>02</b><div><strong>Local primero</strong><small>Privacidad y control de tus archivos.</small></div></div><div class="principle"><b>03</b><div><strong>Accesible</strong><small>Una plataforma web gratuita.</small></div></div></section>
+        </div>
+      </section>
+
+      <section class="view hidden" id="projectsView">
+        <div class="page-heading"><div><div class="eyebrow">TU ESPACIO DE TRABAJO</div><h1>Mis proyectos</h1><p>Administra los proyectos guardados en este dispositivo.</p></div><button class="primary" id="newProjectPage">＋ Nuevo proyecto</button></div>
+        <div id="allProjectList" class="projects-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="projectDialog">
+    <form id="projectForm">
+      <div class="dialog-head"><div><div class="eyebrow">NUEVO ESPACIO DE TRABAJO</div><h2>Crear proyecto</h2></div><button type="button" class="close" id="closeDialog">×</button></div>
+      <label for="projectName">Nombre del proyecto</label>
+      <input id="projectName" maxlength="70" required placeholder="Ej. Mi primer proyecto">
+      <label for="projectType">Área de trabajo</label>
+      <select id="projectType"><option value="general">Proyecto general</option><option value="voice">KREOVA Voice</option><option value="edit">KREOVA Edit</option><option value="studio">KREOVA Studio</option><option value="convert">KREOVA Convert</option></select>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button class="primary" type="submit">Crear proyecto</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
