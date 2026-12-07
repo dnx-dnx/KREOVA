@@ -1,11 +1,11 @@
-/* KREOVA PWA Service Worker — v0.7.5 */
-const CACHE_NAME = "kreova-pwa-v0.7.5";
+/* KREOVA PWA Service Worker — v0.7.7 */
+const CACHE_NAME = "kreova-pwa-v0.7.7";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=0.7.5",
-  "./app.js?v=0.7.5",
-  "./manifest.json?v=0.7.5",
+  "./styles.css?v=0.7.7",
+  "./app.js?v=0.7.7",
+  "./manifest.json?v=0.7.7",
   "./kreova-logo.jpg",
   "./icon-192.png",
   "./icon-512.png",

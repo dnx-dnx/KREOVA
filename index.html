@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="KREOVA">
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
-  <link rel="manifest" href="manifest.json?v=0.7.5">
+  <link rel="manifest" href="manifest.json?v=0.7.7">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.7.5">
+  <link rel="stylesheet" href="styles.css?v=0.7.7">
 </head>
 <body>
 <div class="shell">
@@ -33,7 +33,7 @@
     </nav>
     <div class="side-bottom">
       <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-      <small>Versión 0.7.5 · KREOVA PWA</small>
+      <small>Versión 0.7.7 · KREOVA PWA</small>
     </div>
   </aside>
 
@@ -159,6 +159,20 @@
         </section>
       </div>
       <section class="panel result-panel hidden" id="enhanceResult"><div class="panel-head"><div><h2>Imagen mejorada</h2><p id="enhanceResultInfo">Procesamiento terminado</p></div><span class="project-tag">Procesado localmente</span></div><div class="result-row"><img id="enhanceFinalPreview" alt="Resultado mejorado"><div class="result-actions"><strong id="enhanceResultName">imagen-mejorada.png</strong><small id="enhanceResultMeta"></small><button class="primary" id="downloadEnhanced">↓ Descargar resultado</button></div></div></section>
+      <section class="panel enhance-diagnostic" id="enhanceDiagnostic">
+        <div class="panel-head"><div><h2>Diagnóstico de Enhance</h2><p>Información local del último procesamiento</p></div><span class="project-tag">Diagnóstico</span></div>
+        <div class="diag-grid">
+          <div><small>Estado</small><strong id="diagStage">Esperando imagen</strong></div>
+          <div><small>Archivo fuente</small><strong id="diagSource">—</strong></div>
+          <div><small>Salida esperada / real</small><strong id="diagOutput">—</strong></div>
+          <div><small>Motor de IA</small><strong id="diagEngine">No iniciado</strong></div>
+          <div><small>Bloques</small><strong id="diagTile">—</strong></div>
+          <div><small>WebGPU</small><strong id="diagWebgpu">—</strong></div>
+          <div><small>Conectividad</small><strong id="diagOnline">—</strong></div>
+          <div><small>Última actualización</small><strong id="diagUpdated">—</strong></div>
+        </div>
+        <div class="diag-error"><small>Último error</small><p id="diagError">Ninguno</p></div>
+      </section>
     </section>
   </main>
 </div>
@@ -174,6 +188,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=0.7.5"></script>
+<script src="app.js?v=0.7.7"></script>
 </body>
 </html>

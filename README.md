@@ -45,9 +45,26 @@ KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para Gi
 - Si WebGPU falla durante un bloque, se reintenta con WASM.
 
 
-## KREOVA Enhance 0.7.5
+## KREOVA Enhance 0.7.7
 - La carga de Enhance utiliza `createImageBitmap` sobre el archivo seleccionado para leer y procesar sus dimensiones originales, con alternativa de decodificación mediante `Image`.
 - La interfaz informa las dimensiones reales del archivo fuente y la resolución 4× esperada.
 - Antes de exportar se verifica que la salida conserve exactamente cuatro veces el ancho y el alto del original; si no coincide, se cancela la exportación.
 - Se mantiene Real-ESRGAN por bloques y el fallback WebGPU → WASM.
 - Límite actual para superresolución IA: 2 MP de entrada y 36 MP de salida para dispositivos móviles.
+
+
+## KREOVA 0.7.7 — Enhance
+- Muestra las dimensiones exactas del archivo seleccionado y la salida 4× esperada.
+- Advierte cuando el archivo parece una miniatura.
+- No reduce automáticamente la imagen original antes de IA.
+- Reduce el uso de memoria al aplicar los ajustes visuales finales.
+- Mantiene el límite de seguridad móvil de 2 MP para entrada IA.
+
+
+## KREOVA Enhance 0.7.7
+- Panel de diagnóstico al final de la página Enhance: estado, dimensiones de entrada/salida, motor, bloques, WebGPU, conectividad y último error.
+- Inferencia Real-ESRGAN en mosaicos de tamaño fijo 256×256; los bordes se rellenan para evitar tensores parciales incompatibles.
+- Mosaicos solapados con recorte calculado a partir de la posición real, incluida la última columna/fila.
+- Alternativa WASM si WebGPU falla durante la inicialización o la inferencia.
+- Filtros finales aplicados por pequeños bloques sobre el mismo lienzo para reducir memoria.
+- Verificación estricta de dimensiones 4× antes de exportar.
