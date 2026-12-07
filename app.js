@@ -57,7 +57,7 @@ async function render(){
  $("allProjectList").innerHTML=filtered.length?(await Promise.all(filtered.map(projectTile))).join(""):'<div class="empty">No se encontraron proyectos. Crea uno o importa un archivo .kreova.</div>';
  $("recentProjects").innerHTML=list.length?(await Promise.all(list.slice(0,4).map(async p=>{const a=await getAssets(p.id);return `<div class="recent-item"><div><strong>${safe(p.name)}</strong><small>${tag(p.type)} · ${date(p.updatedAt)} · ${formatBytes(a.reduce((n,x)=>n+(x.size||0),0))}</small></div><button data-open="${safe(p.id)}">Abrir</button></div>`;}))).join(""):'<div class="empty">Todavía no tienes proyectos. Crea uno para comenzar.</div>';
 }
-function showView(n){$("homeView").classList.toggle("hidden",n!=="home");$("projectsView").classList.toggle("hidden",n!=="projects");$("currentSection").textContent=n==="home"?"Inicio":"Mis proyectos";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===n));$("sidebar").classList.remove("open");}
+function showView(n){$("homeView").classList.toggle("hidden",n!=="home");$("projectsView").classList.toggle("hidden",n!=="projects");$("convertView").classList.toggle("hidden",n!=="convert");$("currentSection").textContent=({home:"Inicio",projects:"Mis proyectos",convert:"KREOVA Convert"})[n]||"Inicio";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===n));$("sidebar").classList.remove("open");}
 async function openWorkspace(pid){const p=await getProject(pid);if(!p)return;activeProjectId=pid;$("workspaceTitle").textContent=p.name;$("workspaceInfo").textContent=`${tag(p.type)} · Recursos guardados localmente`;$("allProjectList").classList.add("hidden");$("workspace").classList.remove("hidden");await renderAssets();}
 function formatBytes(bytes){
  if(!bytes)return "0 B";
@@ -101,6 +101,53 @@ async function downloadAsset(id){
 async function exportProject(pid,extension="kreova"){const p=await getProject(pid);if(!p)return;const assets=await getAssets(pid),manifest={format:FORMAT,formatVersion:1,project:{...p,assets:assets.map(a=>({id:a.id,name:a.name,type:a.type,kind:a.kind,size:a.size,path:`assets/${a.kind==="image"?"images":a.kind==="audio"?"audio":"video"}/${a.id}_${cleanName(a.name)}`}))}};const entries=[{name:"project.json",data:enc.encode(JSON.stringify(manifest,null,2))}];for(let i=0;i<assets.length;i++)entries.push({name:manifest.project.assets[i].path,data:new Uint8Array(await assets[i].blob.arrayBuffer())});const blob=makeZip(entries),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=cleanName(p.name)+"."+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);toast("Paquete .kreova ZIP exportado.");}
 async function importPackage(file){let doc,entries={};const bytes=new Uint8Array(await file.arrayBuffer());if(bytes[0]===0x7b){doc=JSON.parse(dec.decode(bytes));}else{entries=await readZip(file);if(!entries["project.json"])throw Error("El paquete no contiene project.json.");doc=JSON.parse(dec.decode(entries["project.json"]));}if(doc.format!==FORMAT||!doc.project||!doc.project.name)throw Error("El formato del proyecto no es compatible.");if(doc.formatVersion!==1)throw Error("La versión del formato no es compatible.");const p=doc.project,now=Date.now(),newId=uid();const newProject={id:newId,name:p.name+" (importado)",type:["general","voice","edit","studio","convert"].includes(p.type)?p.type:"general",createdAt:now,updatedAt:now,version:1,content:p.content||{timeline:[],notes:""}};await putProject(newProject);for(const meta of (p.assets||[])){const data=entries[meta.path];if(!data)continue;const mime=meta.type||"application/octet-stream";await putAsset({id:uid(),projectId:newId,name:meta.name||"recurso",type:mime,kind:meta.kind||"image",size:data.length,blob:new Blob([data],{type:mime})});}await render();toast(entries["project.json"]?"Proyecto y recursos importados correctamente.":"Proyecto JSON antiguo importado.");}
 async function addFiles(files){for(const f of files){const kind=f.type.startsWith("image/")?"image":f.type.startsWith("audio/")?"audio":f.type.startsWith("video/")?"video":null;if(!kind)continue;await putAsset({id:uid(),projectId:activeProjectId,name:f.name,type:f.type,kind,size:f.size,blob:f});}await renderAssets();const p=await getProject(activeProjectId);p.updatedAt=Date.now();await putProject(p);await render();toast("Recursos añadidos al proyecto.");}
+let sourceImage=null,convertedBlob=null,convertedUrl=null;
+function imageStatus(message,error=false){const el=$("convertStatus");el.textContent=message;el.classList.toggle("error",error);}
+function loadImageFile(file){
+ if(!file)return;
+ if(!file.type.startsWith("image/")){imageStatus("El archivo seleccionado no es una imagen compatible.",true);return;}
+ if(sourceImage?.url)URL.revokeObjectURL(sourceImage.url);
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{sourceImage={file,url,img,width:img.naturalWidth,height:img.naturalHeight};$("imagePreview").src=url;$("imagePreviewWrap").classList.remove("hidden");$("imageSourceInfo").classList.remove("hidden");$("imageSourceInfo").textContent=`${file.name} · ${img.naturalWidth} × ${img.naturalHeight} px · ${formatBytes(file.size)}`;$("outputWidth").value=img.naturalWidth;$("outputHeight").value=img.naturalHeight;$("convertImage").disabled=false;$("imageResult").classList.add("hidden");imageStatus("Imagen lista para convertir.");};
+ img.onerror=()=>{URL.revokeObjectURL(url);imageStatus("El navegador no pudo abrir esta imagen.",true);};
+ img.src=url;
+}
+function syncImageDimensions(changed){
+ if(!sourceImage||!$("keepRatio").checked)return;
+ const ratio=sourceImage.width/sourceImage.height;
+ if(changed==="width"){const w=Number($("outputWidth").value);if(w>0)$("outputHeight").value=Math.max(1,Math.round(w/ratio));}
+ else{const h=Number($("outputHeight").value);if(h>0)$("outputWidth").value=Math.max(1,Math.round(h*ratio));}
+}
+async function convertSelectedImage(){
+ if(!sourceImage)return;
+ const button=$("convertImage");button.disabled=true;imageStatus("Procesando imagen localmente…");
+ try{
+  let width=Number($("outputWidth").value)||sourceImage.width,height=Number($("outputHeight").value)||sourceImage.height;
+  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>12000||height>12000)throw Error("Las dimensiones deben estar entre 1 y 12,000 píxeles.");
+  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");if(!ctx)throw Error("No se pudo iniciar el procesador de imágenes.");
+  const mime=$("outputFormat").value,quality=Number($("outputQuality").value)/100;
+  if(mime==="image/jpeg"){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);}
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(sourceImage.img,0,0,width,height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,quality));
+  if(!blob)throw Error("El navegador no pudo generar el formato solicitado.");
+  if(mime!=="image/png"&&blob.type!==mime)throw Error("Este navegador no admite la codificación solicitada. Prueba PNG.");
+  if(convertedUrl)URL.revokeObjectURL(convertedUrl);
+  convertedBlob=blob;convertedUrl=URL.createObjectURL(blob);
+  const ext=mime==="image/jpeg"?"jpg":mime==="image/webp"?"webp":"png";
+  const baseName=sourceImage.file.name.replace(/\.[^.]+$/,"")||"imagen";
+  $("resultName").textContent=`${baseName}-convertida.${ext}`;
+  $("resultPreview").src=convertedUrl;
+  $("resultMeta").textContent=`${width} × ${height} px · ${formatBytes(blob.size)} · ${mime}`;
+  $("resultInfo").textContent=`Original: ${formatBytes(sourceImage.file.size)} · Resultado: ${formatBytes(blob.size)}`;
+  $("imageResult").classList.remove("hidden");imageStatus("Conversión completada. El archivo está listo para descargar.");
+ }catch(err){imageStatus(err.message||"No se pudo convertir la imagen.",true);}
+ finally{button.disabled=false;}
+}
+function downloadConvertedImage(){
+ if(!convertedBlob||!convertedUrl)return;
+ const a=document.createElement("a");a.href=convertedUrl;a.download=$("resultName").textContent;document.body.appendChild(a);a.click();a.remove();toast("Descarga de imagen iniciada.");
+}
 async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar IndexedDB.");return;}await render();
 $("newProjectHero").onclick=$("newProjectPage").onclick=()=>$("projectDialog").showModal();$("viewProjects").onclick=$("allProjects").onclick=()=>showView("projects");$("closeDialog").onclick=$("cancelDialog").onclick=()=>$("projectDialog").close();
 $("projectForm").onsubmit=async e=>{e.preventDefault();const name=$("projectName").value.trim(),now=Date.now();if(!name)return;await putProject({id:uid(),name,type:$("projectType").value,createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}});$("projectDialog").close();$("projectForm").reset();await render();toast("Proyecto creado.");};
@@ -110,6 +157,14 @@ $("addAssets").onclick=()=>$("assetFiles").click();$("assetFiles").onchange=e=>{
 $("exportWorkspace").onclick=()=>activeProjectId&&exportProject(activeProjectId);
 document.addEventListener("click",async e=>{const open=e.target.closest("[data-open]")?.dataset.open,ex=e.target.closest("[data-export]")?.dataset.export,exzip=e.target.closest("[data-export-zip]")?.dataset.exportZip,del=e.target.closest("[data-delete]")?.dataset.delete,ra=e.target.closest("[data-remove-asset]")?.dataset.removeAsset,da=e.target.closest("[data-download-asset]")?.dataset.downloadAsset;try{if(open){showView("projects");await openWorkspace(open);}if(ex)await exportProject(ex,"kreova");if(exzip)await exportProject(exzip,"zip");if(del&&confirm("¿Eliminar el proyecto y todos sus recursos locales?")){await removeProject(del);await render();toast("Proyecto eliminado.");}if(ra){await removeAsset(ra);await renderAssets();await render();toast("Recurso quitado.");}if(da)await downloadAsset(da);}catch(err){console.error(err);toast(err.message||"No se pudo completar la acción.");}});
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=0.3.1",{updateViaCache:"none"}).then(reg=>reg.update()).catch(console.warn);
+$("imageInput").onchange=e=>loadImageFile(e.target.files[0]);
+$("outputWidth").oninput=()=>syncImageDimensions("width");
+$("outputHeight").oninput=()=>syncImageDimensions("height");
+$("keepRatio").onchange=()=>{if($("keepRatio").checked)syncImageDimensions("width");};
+$("outputQuality").oninput=()=>$("qualityValue").textContent=$("outputQuality").value+"%";
+$("convertImage").onclick=convertSelectedImage;
+$("downloadConverted").onclick=downloadConvertedImage;
+const drop=$("imageDrop");["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("dragover");}));["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("dragover");}));drop.addEventListener("drop",e=>loadImageFile(e.dataTransfer.files[0]));
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=0.5.0",{updateViaCache:"none"}).then(reg=>reg.update()).catch(console.warn);
 }
 document.addEventListener("DOMContentLoaded",init);

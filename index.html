@@ -7,7 +7,7 @@
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css?v=0.3.1">
+  <link rel="stylesheet" href="styles.css?v=0.5.0">
 </head>
 <body>
 <div class="shell">
@@ -22,11 +22,11 @@
       <button class="nav-item" data-module="voice">◖ <span>KREOVA Voice</span><em>Próximamente</em></button>
       <button class="nav-item" data-module="edit">▣ <span>KREOVA Edit</span><em>Próximamente</em></button>
       <button class="nav-item" data-module="studio">✧ <span>KREOVA Studio</span><em>Próximamente</em></button>
-      <button class="nav-item" data-module="convert">⇄ <span>KREOVA Convert</span><em>Próximamente</em></button>
+      <button class="nav-item" data-view="convert">⇄ <span>KREOVA Convert</span><em>Imagen</em></button>
     </nav>
     <div class="side-bottom">
       <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-      <small>Versión 0.4.0 · KREOVA Core</small>
+      <small>Versión 0.5.0 · KREOVA Core</small>
     </div>
   </aside>
 
@@ -90,6 +90,43 @@
         <div id="assetList" class="asset-grid"></div>
       </section>
     </section>
+
+    <section class="view hidden" id="convertView">
+      <div class="page-heading">
+        <div><div class="eyebrow">HERRAMIENTAS MULTIMEDIA</div><h1>KREOVA Convert</h1><p>Convierte imágenes directamente en tu navegador. Tus archivos no se envían a ningún servidor.</p></div>
+        <span class="project-tag">Módulo 0.1 · Imágenes</span>
+      </div>
+      <div class="convert-layout">
+        <section class="panel convert-panel">
+          <div class="panel-head"><div><h2>Imagen de origen</h2><p>Selecciona una imagen desde tu dispositivo</p></div></div>
+          <label class="dropzone" id="imageDrop" for="imageInput">
+            <span class="drop-icon">⇧</span><strong>Seleccionar o arrastrar una imagen</strong><small>JPG, PNG, WebP, GIF estático, BMP y formatos que admita tu navegador</small>
+            <input id="imageInput" type="file" accept="image/*" hidden>
+          </label>
+          <div id="imageSourceInfo" class="file-info hidden"></div>
+          <div id="imagePreviewWrap" class="image-preview-wrap hidden"><img id="imagePreview" alt="Vista previa de imagen"></div>
+        </section>
+        <section class="panel convert-panel">
+          <div class="panel-head"><div><h2>Configuración de salida</h2><p>Define el formato y las dimensiones</p></div></div>
+          <label for="outputFormat">Formato de salida</label>
+          <select id="outputFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG / JPEG</option><option value="image/webp">WebP</option></select>
+          <div class="settings-grid">
+            <div><label for="outputWidth">Ancho (px)</label><input id="outputWidth" type="number" min="1" max="12000" placeholder="Automático"></div>
+            <div><label for="outputHeight">Alto (px)</label><input id="outputHeight" type="number" min="1" max="12000" placeholder="Automático"></div>
+          </div>
+          <label class="checkline"><input type="checkbox" id="keepRatio" checked> Mantener proporción</label>
+          <div class="quality-row"><label for="outputQuality">Calidad JPG / WebP</label><strong id="qualityValue">90%</strong></div>
+          <input id="outputQuality" type="range" min="10" max="100" value="90">
+          <button class="primary convert-button" id="convertImage" disabled>Convertir imagen</button>
+          <p class="helper">La calidad solo afecta a JPG y WebP. PNG conserva compresión sin pérdida.</p>
+          <div id="convertStatus" class="convert-status" aria-live="polite"></div>
+        </section>
+      </div>
+      <section class="panel result-panel hidden" id="imageResult">
+        <div class="panel-head"><div><h2>Resultado</h2><p id="resultInfo">Conversión completada</p></div><badge color="success">Listo</badge></div>
+        <div class="result-row"><img id="resultPreview" alt="Imagen convertida"><div class="result-actions"><strong id="resultName">imagen-convertida.png</strong><small id="resultMeta"></small><button class="primary" id="downloadConverted">↓ Descargar imagen</button></div></div>
+      </section>
+    </section>
   </main>
 </div>
 
@@ -104,6 +141,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=0.3.1"></script>
+<script src="app.js?v=0.5.0"></script>
 </body>
 </html>

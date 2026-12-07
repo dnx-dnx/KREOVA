@@ -18,3 +18,26 @@
 .asset-info strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 
 @media(max-width:720px){.asset-card video,.asset-card img{height:120px}.asset-audio{min-height:120px}}
+
+.convert-layout{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:start}
+.convert-panel{min-width:0}
+.dropzone{min-height:190px;border:1px dashed #426080;border-radius:12px;background:#0d1728;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;cursor:pointer;transition:.2s}
+.dropzone:hover,.dropzone.dragover{border-color:var(--cyan);background:#11243a}
+.dropzone strong{font-size:13px;margin:9px 0 5px}.dropzone small{font-size:10px;color:#879ab4;max-width:320px}
+.drop-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#1b3450;color:var(--cyan);font-size:25px}
+.file-info{font-size:11px;color:#9db0c9;margin-top:13px;overflow-wrap:anywhere}
+.image-preview-wrap{margin-top:13px;padding:10px;border-radius:10px;background:#080e19;border:1px solid #263750;text-align:center}
+.image-preview-wrap img{max-width:100%;max-height:280px;object-fit:contain}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.checkline{display:flex;align-items:center;gap:9px;margin:15px 0;font-size:11px}.checkline input{width:auto;accent-color:#36c9df}
+.quality-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.quality-row label{margin:0}.quality-row strong{font-size:11px;color:var(--cyan)}
+input[type=range]{padding:0;accent-color:#39cce5}
+.convert-button{width:100%;margin-top:20px}
+.helper{font-size:10px;color:#8293ac;line-height:1.5}
+.convert-status{min-height:20px;font-size:11px;color:#83d9ed;margin-top:12px}.convert-status.error{color:#ff9eae}
+.result-panel{margin-top:16px}
+.result-row{display:flex;gap:18px;align-items:center}
+.result-row img{max-width:180px;max-height:150px;object-fit:contain;border:1px solid var(--line);border-radius:9px;background:#080e19}
+.result-actions{display:flex;flex-direction:column;gap:8px;min-width:0}.result-actions strong{font-size:12px;overflow-wrap:anywhere}.result-actions small{color:#91a2ba;font-size:10px}
+@media(max-width:850px){.convert-layout{grid-template-columns:1fr}}
+@media(max-width:600px){.result-row{align-items:flex-start;flex-direction:column}.result-row img{max-width:100%;max-height:210px;width:100%}.settings-grid{gap:8px}}
