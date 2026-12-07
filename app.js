@@ -1,32 +1,69 @@
-const DB_NAME="kreova-local", DB_VERSION=1, FORMAT="KREOVA_PROJECT";
-let db;
+const DB_NAME="kreova-local",DB_VERSION=2,FORMAT="KREOVA_PROJECT";
+let db,activeProjectId=null;
 const $=id=>document.getElementById(id);
 const labels={general:"General",voice:"Voice",edit:"Edit",studio:"Studio",convert:"Convert"};
-function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("projects"))r.result.createObjectStore("projects",{keyPath:"id"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-function allProjects(){return request(db.transaction("projects").objectStore("projects").getAll()).then(a=>a.sort((x,y)=>y.updatedAt-x.updatedAt));}
-function putProject(p){return request(db.transaction("projects","readwrite").objectStore("projects").put(p));}
-function removeProject(id){return request(db.transaction("projects","readwrite").objectStore("projects").delete(id));}
-function id(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);}
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("projects"))d.createObjectStore("projects",{keyPath:"id"});if(!d.objectStoreNames.contains("assets")){const s=d.createObjectStore("assets",{keyPath:"id"});s.createIndex("projectId","projectId");}};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function req(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function txDone(t){return new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});}
+async function getAll(){return (await req(db.transaction("projects").objectStore("projects").getAll())).sort((a,b)=>b.updatedAt-a.updatedAt);}
+async function getProject(id){return req(db.transaction("projects").objectStore("projects").get(id));}
+async function putProject(p){return req(db.transaction("projects","readwrite").objectStore("projects").put(p));}
+async function removeProject(id){const t=db.transaction(["projects","assets"],"readwrite");t.objectStore("projects").delete(id);const idx=t.objectStore("assets").index("projectId");const keys=await req(idx.getAllKeys(IDBKeyRange.only(id)));keys.forEach(k=>t.objectStore("assets").delete(k));return txDone(t);}
+async function getAssets(pid){return req(db.transaction("assets").objectStore("assets").index("projectId").getAll(IDBKeyRange.only(pid)));}
+async function putAsset(a){return req(db.transaction("assets","readwrite").objectStore("assets").put(a));}
+async function removeAsset(id){return req(db.transaction("assets","readwrite").objectStore("assets").delete(id));}
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function date(ts){return new Intl.DateTimeFormat("es-GT",{dateStyle:"medium"}).format(new Date(ts));}
-function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600);}
-function tag(type){return labels[type]||"General";}
-function exportName(name){return name.trim().replace(/[^a-z0-9-_ ]/gi,"").replace(/\s+/g,"_")||"KREOVA_Project";}
-function downloadProject(p){const doc={format:FORMAT,formatVersion:1,exportedAt:new Date().toISOString(),project:p};const blob=new Blob([JSON.stringify(doc,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=exportName(p.name)+".kreova";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function projectTile(p){return `<article class="project-card"><div class="project-preview" aria-hidden="true">✧</div><span class="project-tag">${tag(p.type)}</span><h3>${safe(p.name)}</h3><p>Última modificación: ${date(p.updatedAt)}</p><div class="project-actions"><button class="secondary" data-export="${safe(p.id)}">↓ Exportar</button><button class="secondary" data-delete="${safe(p.id)}">Eliminar</button></div></article>`;}
-async function render(){const list=await allProjects();const q=$("projectSearch").value.trim().toLowerCase();const filtered=list.filter(p=>p.name.toLowerCase().includes(q));$("projectCount").textContent=`${list.length} ${list.length===1?"proyecto":"proyectos"}`;$("allProjectList").innerHTML=filtered.length?filtered.map(projectTile).join(""):'<div class="empty">No se encontraron proyectos. Crea uno o importa un archivo .kreova.</div>';$("recentProjects").innerHTML=list.length?list.slice(0,4).map(p=>`<div class="recent-item"><div><strong>${safe(p.name)}</strong><small>${tag(p.type)} · ${date(p.updatedAt)}</small></div><button data-export="${safe(p.id)}">Exportar</button></div>`).join(""):'<div class="empty">Todavía no tienes proyectos. Crea uno para comenzar.</div>';}
-function view(name){$("homeView").classList.toggle("hidden",name!=="home");$("projectsView").classList.toggle("hidden",name!=="projects");$("currentSection").textContent=name==="home"?"Inicio":"Mis proyectos";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("sidebar").classList.remove("open");}
-function validProject(p){return p&&typeof p==="object"&&typeof p.name==="string"&&p.name.trim()&&["general","voice","edit","studio","convert"].includes(p.type)&&typeof p.createdAt==="number"&&typeof p.updatedAt==="number";}
-async function importFile(file){if(!file)return;try{const raw=JSON.parse(await file.text());if(raw.format!==FORMAT||raw.formatVersion!==1||!validProject(raw.project))throw new Error("Formato de proyecto no válido.");const imported={...raw.project,id:id(),name:raw.project.name+" (importado)",createdAt:Date.now(),updatedAt:Date.now()};await putProject(imported);await render();toast("Proyecto importado correctamente.");}catch(e){toast(e.message||"No se pudo importar el archivo.");}finally{$("importFile").value="";}}
-async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar el almacenamiento local.");return;}await render();
-$("newProjectHero").onclick=$("newProjectPage").onclick=()=>$("projectDialog").showModal();
-$("viewProjects").onclick=$("allProjects").onclick=()=>view("projects");
-$("closeDialog").onclick=$("cancelDialog").onclick=()=>$("projectDialog").close();
-$("projectForm").onsubmit=async e=>{e.preventDefault();const name=$("projectName").value.trim();if(!name)return;const now=Date.now();await putProject({id:id(),name,type:$("projectType").value,createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}});$("projectDialog").close();$("projectForm").reset();await render();toast("Proyecto creado y guardado en este dispositivo.");};
-$("importProject").onclick=()=>$("importFile").click();$("importFile").onchange=e=>importFile(e.target.files[0]);$("projectSearch").oninput=render;
-document.addEventListener("click",async e=>{const ex=e.target.closest("[data-export]")?.dataset.export;const del=e.target.closest("[data-delete]")?.dataset.delete;if(ex){const p=(await allProjects()).find(x=>x.id===ex);if(p)downloadProject(p);}if(del&&confirm("¿Eliminar este proyecto de este dispositivo?")){await removeProject(del);await render();toast("Proyecto eliminado.");}});
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>view(b.dataset.view));document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
+function tag(t){return labels[t]||"General";}
+function toast(m){const e=$("toast");e.textContent=m;e.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove("show"),2700);}
+function cleanName(s){return s.trim().replace(/[^a-z0-9-_ ]/gi,"").replace(/\s+/g,"_")||"KREOVA_Project";}
+function crc32(bytes){let c=~0;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (~c)>>>0;}
+const enc=new TextEncoder(),dec=new TextDecoder();
+function u16(v){return [v&255,(v>>>8)&255];}function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];}
+function concat(chunks){let n=chunks.reduce((s,a)=>s+a.length,0),o=new Uint8Array(n),p=0;for(const a of chunks){o.set(a,p);p+=a.length;}return o;}
+function makeZip(entries){
+ let locals=[],centrals=[],offset=0;
+ for(const entry of entries){
+  const name=enc.encode(entry.name),data=entry.data instanceof Uint8Array?entry.data:new Uint8Array(entry.data),crc=crc32(data);
+  const lh=concat([new Uint8Array([0x50,0x4b,0x03,0x04,...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)]),name,data]);
+  const ch=concat([new Uint8Array([0x50,0x4b,0x01,0x02,...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)]),name]);
+  locals.push(lh);centrals.push(ch);offset+=lh.length;
+ }
+ const central=concat(centrals),end=new Uint8Array([0x50,0x4b,0x05,0x06,...u16(0),...u16(0),...u16(entries.length),...u16(entries.length),...u32(central.length),...u32(offset),...u16(0)]);
+ return new Blob([concat([...locals,central,end])],{type:"application/vnd.kreova"});
+}
+async function readZip(blob){
+ const b=new Uint8Array(await blob.arrayBuffer()),v=new DataView(b.buffer,b.byteOffset,b.byteLength);let eocd=-1;
+ for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--){if(v.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+ if(eocd<0)throw Error("El archivo no contiene una estructura ZIP válida.");
+ const count=v.getUint16(eocd+10,true),cdOff=v.getUint32(eocd+16,true);let p=cdOff,out={};
+ for(let i=0;i<count;i++){
+  if(v.getUint32(p,true)!==0x02014b50)throw Error("Directorio ZIP inválido.");
+  const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),el=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+  const name=dec.decode(b.slice(p+46,p+46+nl));if(method!==0)throw Error("Este paquete usa compresión no compatible con esta versión.");
+  const lnl=v.getUint16(off+26,true),lel=v.getUint16(off+28,true),start=off+30+lnl+lel;
+  out[name]=b.slice(start,start+size);p+=46+nl+el+cl;
+ }
+ return out;
+}
+function projectTile(p){return `<article class="project-card"><div class="project-preview">✧</div><span class="project-tag">${tag(p.type)}</span><h3>${safe(p.name)}</h3><p>Última modificación: ${date(p.updatedAt)}</p><div class="project-actions"><button class="primary" data-open="${safe(p.id)}">Abrir</button><button class="secondary" data-export="${safe(p.id)}">↓ Exportar</button><button class="secondary" data-delete="${safe(p.id)}">Eliminar</button></div></article>`;}
+async function render(){const list=await getAll(),q=$("projectSearch").value.trim().toLowerCase(),filtered=list.filter(p=>p.name.toLowerCase().includes(q));$("projectCount").textContent=`${list.length} ${list.length===1?"proyecto":"proyectos"}`;$("allProjectList").innerHTML=filtered.length?filtered.map(projectTile).join(""):'<div class="empty">No se encontraron proyectos. Crea uno o importa un archivo .kreova.</div>';$("recentProjects").innerHTML=list.length?list.slice(0,4).map(p=>`<div class="recent-item"><div><strong>${safe(p.name)}</strong><small>${tag(p.type)} · ${date(p.updatedAt)}</small></div><button data-open="${safe(p.id)}">Abrir</button></div>`).join(""):'<div class="empty">Todavía no tienes proyectos. Crea uno para comenzar.</div>';}
+function showView(n){$("homeView").classList.toggle("hidden",n!=="home");$("projectsView").classList.toggle("hidden",n!=="projects");$("currentSection").textContent=n==="home"?"Inicio":"Mis proyectos";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===n));$("sidebar").classList.remove("open");}
+async function openWorkspace(pid){const p=await getProject(pid);if(!p)return;activeProjectId=pid;$("workspaceTitle").textContent=p.name;$("workspaceInfo").textContent=`${tag(p.type)} · Recursos guardados localmente`;$("allProjectList").classList.add("hidden");$("workspace").classList.remove("hidden");await renderAssets();}
+async function renderAssets(){const a=await getAssets(activeProjectId);$("workspaceInfo").textContent=`${a.length} ${a.length===1?"recurso":"recursos"} · Guardados localmente`;$("assetList").innerHTML=a.length?a.map(x=>{const kind=x.kind==="image"?"Imagen":x.kind==="audio"?"Audio":"Video";let preview=x.kind==="image"?`<img src="${URL.createObjectURL(x.blob)}" alt="">`:x.kind==="video"?`<video src="${URL.createObjectURL(x.blob)}" controls></video>`:`<div class="asset-audio">♫</div>`;return `<article class="asset-card">${preview}<div class="asset-info"><strong>${safe(x.name)}</strong><small>${kind} · ${Math.round(x.size/1024)} KB</small><button class="text-button" data-remove-asset="${safe(x.id)}">Quitar</button></div></article>`;}).join(""):'<div class="empty">Este proyecto aún no tiene recursos. Añade imágenes, audios o videos.</div>';}
+async function exportProject(pid){const p=await getProject(pid);if(!p)return;const assets=await getAssets(pid),manifest={format:FORMAT,formatVersion:1,project:{...p,assets:assets.map(a=>({id:a.id,name:a.name,type:a.type,kind:a.kind,size:a.size,path:`assets/${a.kind==="image"?"images":a.kind==="audio"?"audio":"video"}/${a.id}_${cleanName(a.name)}`}))}};const entries=[{name:"project.json",data:enc.encode(JSON.stringify(manifest,null,2))}];for(let i=0;i<assets.length;i++)entries.push({name:manifest.project.assets[i].path,data:new Uint8Array(await assets[i].blob.arrayBuffer())});const blob=makeZip(entries),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=cleanName(p.name)+".kreova";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast("Paquete .kreova ZIP exportado.");}
+async function importPackage(file){let doc,entries={};const bytes=new Uint8Array(await file.arrayBuffer());if(bytes[0]===0x7b){doc=JSON.parse(dec.decode(bytes));}else{entries=await readZip(file);if(!entries["project.json"])throw Error("El paquete no contiene project.json.");doc=JSON.parse(dec.decode(entries["project.json"]));}if(doc.format!==FORMAT||!doc.project||!doc.project.name)throw Error("El formato del proyecto no es compatible.");if(doc.formatVersion!==1)throw Error("La versión del formato no es compatible.");const p=doc.project,now=Date.now(),newId=uid();const newProject={id:newId,name:p.name+" (importado)",type:["general","voice","edit","studio","convert"].includes(p.type)?p.type:"general",createdAt:now,updatedAt:now,version:1,content:p.content||{timeline:[],notes:""}};await putProject(newProject);for(const meta of (p.assets||[])){const data=entries[meta.path];if(!data)continue;const mime=meta.type||"application/octet-stream";await putAsset({id:uid(),projectId:newId,name:meta.name||"recurso",type:mime,kind:meta.kind||"image",size:data.length,blob:new Blob([data],{type:mime})});}await render();toast(entries["project.json"]?"Proyecto y recursos importados correctamente.":"Proyecto JSON antiguo importado.");}
+async function addFiles(files){for(const f of files){const kind=f.type.startsWith("image/")?"image":f.type.startsWith("audio/")?"audio":f.type.startsWith("video/")?"video":null;if(!kind)continue;await putAsset({id:uid(),projectId:activeProjectId,name:f.name,type:f.type,kind,size:f.size,blob:f});}await renderAssets();const p=await getProject(activeProjectId);p.updatedAt=Date.now();await putProject(p);await render();toast("Recursos añadidos al proyecto.");}
+async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar IndexedDB.");return;}await render();
+$("newProjectHero").onclick=$("newProjectPage").onclick=()=>$("projectDialog").showModal();$("viewProjects").onclick=$("allProjects").onclick=()=>showView("projects");$("closeDialog").onclick=$("cancelDialog").onclick=()=>$("projectDialog").close();
+$("projectForm").onsubmit=async e=>{e.preventDefault();const name=$("projectName").value.trim(),now=Date.now();if(!name)return;await putProject({id:uid(),name,type:$("projectType").value,createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}});$("projectDialog").close();$("projectForm").reset();await render();toast("Proyecto creado.");};
+$("importProject").onclick=()=>$("importFile").click();$("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await importPackage(f);}catch(err){toast(err.message||"No se pudo importar el paquete.");}finally{$("importFile").value="";}};
+$("projectSearch").oninput=render;$("closeWorkspace").onclick=()=>{$("workspace").classList.add("hidden");$("allProjectList").classList.remove("hidden");activeProjectId=null;};
+$("addAssets").onclick=()=>$("assetFiles").click();$("assetFiles").onchange=e=>{if(e.target.files.length)addFiles([...e.target.files]);e.target.value="";};
+$("exportWorkspace").onclick=()=>activeProjectId&&exportProject(activeProjectId);
+document.addEventListener("click",async e=>{const open=e.target.closest("[data-open]")?.dataset.open,ex=e.target.closest("[data-export]")?.dataset.export,del=e.target.closest("[data-delete]")?.dataset.delete,ra=e.target.closest("[data-remove-asset]")?.dataset.removeAsset;if(open){showView("projects");await openWorkspace(open);}if(ex)await exportProject(ex);if(del&&confirm("¿Eliminar el proyecto y todos sus recursos locales?")){await removeProject(del);await render();toast("Proyecto eliminado.");}if(ra){await removeAsset(ra);await renderAssets();toast("Recurso quitado.");}});
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(console.warn);
 }
 document.addEventListener("DOMContentLoaded",init);
