@@ -1,8 +1,8 @@
-# KREOVA PWA 0.7.2
+# KREOVA PWA 0.7.3
 
 KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para GitHub Pages.
 
-## Novedades 0.7.2
+## Novedades 0.7.3
 - KREOVA Enhance: superresolución IA 4× mediante Real-ESRGAN General x4v3 (ONNX Runtime Web).
 - El modelo se descarga bajo demanda y se almacena en una base IndexedDB independiente (`kreova-ai-models`).
 - Ajustes locales de enfoque, suavizado aproximado, iluminación y saturación.
@@ -29,3 +29,9 @@ KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para Gi
 - PWA y Service Worker.
 - Proyectos y recursos: IndexedDB existente `kreova-local` (DB_VERSION 3, sin migración).
 - Pesos IA: IndexedDB independiente `kreova-ai-models`.
+
+
+## Correcciones 0.7.3
+- Si la ejecución de Real-ESRGAN falla en WebGPU, Enhance cambia automáticamente a WASM.
+- Se reconoce la salida del modelo tanto en formato NHWC como NCHW, evitando interpretar incorrectamente sus dimensiones.
+- La biblioteca de proyectos y su IndexedDB no se modifican.
