@@ -182,7 +182,63 @@ async function getAiSession(){if(aiModelPromise)return aiModelPromise;aiModelPro
 function loadEnhanceFile(file){if(!file)return;if(!file.type.startsWith("image/")){aiStatus("Selecciona un archivo de imagen compatible.",true);return;}if(enhanceSourceUrl)URL.revokeObjectURL(enhanceSourceUrl);enhanceFile=file;enhanceImage=null;enhanceSourceUrl=URL.createObjectURL(file);const im=new Image();im.onload=()=>{enhanceImage=im;$("enhanceOriginal").src=enhanceSourceUrl;$("enhanceSourceInfo").textContent=`${file.name} · ${im.naturalWidth} × ${im.naturalHeight} px · ${formatBytes(file.size)}`;$("enhanceSourceInfo").classList.remove("hidden");$("runEnhance").disabled=false;$("enhanceResult").classList.add("hidden");aiStatus("Imagen lista. Descarga el modelo IA o inicia la mejora.");};im.onerror=()=>{URL.revokeObjectURL(enhanceSourceUrl);enhanceSourceUrl=null;enhanceFile=null;enhanceImage=null;$("runEnhance").disabled=true;aiStatus("El navegador no pudo decodificar esta imagen. Prueba JPG, PNG o WebP.",true);};im.src=enhanceSourceUrl;}
 function setAiProgress(p,t){$("enhanceProgress").classList.remove("hidden");$("enhanceProgressBar").value=p;$("enhanceProgressPct").textContent=Math.round(p)+"%";$("enhanceProgressText").textContent=t;}
 function makeTensorInput(canvas,ort){const ctx=canvas.getContext("2d",{willReadFrequently:true}),im=ctx.getImageData(0,0,canvas.width,canvas.height),w=canvas.width,h=canvas.height,data=new Float32Array(3*w*h);for(let i=0;i<w*h;i++){data[i]=im.data[i*4]/255;data[w*h+i]=im.data[i*4+1]/255;data[2*w*h+i]=im.data[i*4+2]/255;}return new ort.Tensor("float32",data,[1,3,h,w]);}
-async function runRealEsrgan(sourceCanvas){let runtime=await getAiSession();const {ort}=runtime;const w=sourceCanvas.width,h=sourceCanvas.height;if(w*h>1200000)throw Error("Para proteger la memoria del teléfono, reduce la imagen a 1.2 megapíxeles o menos antes de usar IA.");const input=makeTensorInput(sourceCanvas,ort);const feeds={[runtime.session.inputNames[0]]:input};let result;try{result=await runtime.session.run(feeds);}catch(webgpuError){if(runtime.provider!=="webgpu")throw webgpuError;aiStatus("WebGPU no pudo ejecutar este modelo. Cambiando a modo compatible…");try{runtime.session.release?.();}catch(_){}runtime=await createAiSession("wasm");aiModelPromise=Promise.resolve(runtime);result=await runtime.session.run({[runtime.session.inputNames[0]]:makeTensorInput(sourceCanvas,runtime.ort)});}const output=result[runtime.session.outputNames[0]],dims=output.dims,data=output.data;let oh,ow,layout;if(dims.length!==4)throw Error("El modelo devolvió una forma de salida no compatible: "+dims.join("×"));if(dims[3]===3){layout="NHWC";oh=dims[1];ow=dims[2];}else if(dims[1]===3){layout="NCHW";oh=dims[2];ow=dims[3];}else throw Error("No se reconoció el formato de salida del modelo: "+dims.join("×"));const plane=oh*ow,canvas=document.createElement("canvas");canvas.width=ow;canvas.height=oh;const ctx=canvas.getContext("2d"),img=ctx.createImageData(ow,oh);for(let i=0;i<plane;i++){const r=layout==="NHWC"?i*3:i,g=layout==="NHWC"?i*3+1:plane+i,b=layout==="NHWC"?i*3+2:plane*2+i;img.data[i*4]=Math.max(0,Math.min(255,Math.round(data[r]*255)));img.data[i*4+1]=Math.max(0,Math.min(255,Math.round(data[g]*255)));img.data[i*4+2]=Math.max(0,Math.min(255,Math.round(data[b]*255)));img.data[i*4+3]=255;}ctx.putImageData(img,0,0);return canvas;}
+async function runModelTile(tileCanvas,runtime){
+ const input=makeTensorInput(tileCanvas,runtime.ort);
+ const result=await runtime.session.run({[runtime.session.inputNames[0]]:input});
+ const output=result[runtime.session.outputNames[0]],dims=output.dims,data=output.data;
+ let oh,ow,layout;
+ if(dims.length!==4)throw Error("El modelo devolvió una salida no compatible: "+dims.join("×"));
+ if(dims[3]===3){layout="NHWC";oh=dims[1];ow=dims[2];}
+ else if(dims[1]===3){layout="NCHW";oh=dims[2];ow=dims[3];}
+ else throw Error("No se reconoció el formato de salida: "+dims.join("×"));
+ const scaleX=ow/tileCanvas.width,scaleY=oh/tileCanvas.height;
+ if(Math.abs(scaleX-4)>.01||Math.abs(scaleY-4)>.01)throw Error(`El modelo no produjo escala 4×. Entrada ${tileCanvas.width}×${tileCanvas.height}; salida ${ow}×${oh}.`);
+ const plane=oh*ow,out=document.createElement("canvas");out.width=ow;out.height=oh;
+ const ctx=out.getContext("2d"),img=ctx.createImageData(ow,oh);
+ for(let i=0;i<plane;i++){
+  const r=layout==="NHWC"?i*3:i,g=layout==="NHWC"?i*3+1:plane+i,b=layout==="NHWC"?i*3+2:plane*2+i;
+  img.data[i*4]=Math.max(0,Math.min(255,Math.round(data[r]*255)));
+  img.data[i*4+1]=Math.max(0,Math.min(255,Math.round(data[g]*255)));
+  img.data[i*4+2]=Math.max(0,Math.min(255,Math.round(data[b]*255)));
+  img.data[i*4+3]=255;
+ }
+ ctx.putImageData(img,0,0);return out;
+}
+async function runRealEsrgan(sourceCanvas){
+ const w=sourceCanvas.width,h=sourceCanvas.height;
+ if(w*h>2000000)throw Error("La imagen supera 2 megapíxeles. Reduce un poco su tamaño para procesarla en este teléfono.");
+ const output=document.createElement("canvas");output.width=w*4;output.height=h*4;
+ if(output.width*output.height>36000000)throw Error("El resultado 4× sería demasiado grande para la memoria disponible del navegador.");
+ const outCtx=output.getContext("2d");if(!outCtx)throw Error("No se pudo reservar memoria para la imagen 4×.");
+ let runtime=await getAiSession();
+ const tileSize=256,overlap=32,step=tileSize-overlap;
+ const cols=Math.ceil(Math.max(0,w-overlap)/step),rows=Math.ceil(Math.max(0,h-overlap)/step),total=cols*rows;
+ let done=0;
+ for(let y=0;y<h;y+=step){
+  for(let x=0;x<w;x+=step){
+   const tw=Math.min(tileSize,w-x),th=Math.min(tileSize,h-y);
+   const tile=document.createElement("canvas");tile.width=tw;tile.height=th;
+   tile.getContext("2d").drawImage(sourceCanvas,x,y,tw,th,0,0,tw,th);
+   let enhanced;
+   try{enhanced=await runModelTile(tile,runtime);}
+   catch(err){
+    if(runtime.provider!=="webgpu")throw err;
+    aiStatus("WebGPU no pudo procesar un bloque. Cambiando a WASM…");
+    try{runtime.session.release?.();}catch(_){}
+    runtime=await createAiSession("wasm");aiModelPromise=Promise.resolve(runtime);
+    enhanced=await runModelTile(tile,runtime);
+   }
+   const cropL=x>0?overlap/2:0,cropT=y>0?overlap/2:0;
+   const cropR=x+tw<w?overlap/2:0,cropB=y+th<h?overlap/2:0;
+   const sx=cropL*4,sy=cropT*4,sw=enhanced.width-(cropL+cropR)*4,sh=enhanced.height-(cropT+cropB)*4;
+   outCtx.drawImage(enhanced,sx,sy,sw,sh,(x+cropL)*4,(y+cropT)*4,sw,sh);
+   done++;setAiProgress(15+(done/total)*64,`Mejorando bloque ${done} de ${total}…`);
+   tile.width=tile.height=1;enhanced.width=enhanced.height=1;
+  }
+ }
+ if(output.width!==w*4||output.height!==h*4)throw Error("La comprobación de resolución 4× no coincide con la imagen original.");
+ return output;
+}
 function applyEnhanceFilters(canvas){const sharp=Number($("enhanceSharp").value)/100,denoise=Number($("enhanceDenoise").value)/100,light=Number($("enhanceLight").value),color=Number($("enhanceColor").value);const out=document.createElement("canvas");out.width=canvas.width;out.height=canvas.height;const ctx=out.getContext("2d");ctx.filter=`brightness(${100+light}%) saturate(${color}%)`;ctx.drawImage(canvas,0,0);ctx.filter="none";if(denoise>0){const small=document.createElement("canvas");small.width=Math.max(1,Math.round(out.width*(1-denoise*.035)));small.height=Math.max(1,Math.round(out.height*(1-denoise*.035)));small.getContext("2d").drawImage(out,0,0,small.width,small.height);ctx.globalAlpha=Math.min(.45,denoise*.45);ctx.drawImage(small,0,0,out.width,out.height);ctx.globalAlpha=1;}if(sharp>0){const temp=document.createElement("canvas");temp.width=out.width;temp.height=out.height;temp.getContext("2d").drawImage(out,0,0);ctx.globalAlpha=Math.min(.65,sharp*.65);ctx.filter="contrast(1.18) saturate(1.03)";ctx.drawImage(temp,0,0);ctx.filter="none";ctx.globalAlpha=1;}return out;}
 async function enhanceSelected(){if(!enhanceImage)return;const btn=$("runEnhance");btn.disabled=true;let canvas=document.createElement("canvas");canvas.width=enhanceImage.naturalWidth;canvas.height=enhanceImage.naturalHeight;canvas.getContext("2d").drawImage(enhanceImage,0,0);try{setAiProgress(5,"Preparando imagen…");if($("enhanceAi").checked){setAiProgress(12,"Cargando modelo de IA…");canvas=await runRealEsrgan(canvas);setAiProgress(82,"Aplicando restauración visual…");}else setAiProgress(45,"Aplicando ajustes visuales…");const finalCanvas=applyEnhanceFilters(canvas);setAiProgress(95,"Generando archivo…");const blob=await new Promise(resolve=>finalCanvas.toBlob(resolve,"image/png"));if(!blob)throw Error("No se pudo generar el resultado.");if(enhancedUrl)URL.revokeObjectURL(enhancedUrl);enhancedBlob=blob;enhancedUrl=URL.createObjectURL(blob);const name=(enhanceFile.name.replace(/\.[^.]+$/," ").trim()||"imagen")+"-mejorada.png";$("enhanceResultName").textContent=name;$("enhanceFinalPreview").src=enhancedUrl;$("enhanceOutput").src=enhancedUrl;$("enhanceOutput").classList.remove("hidden");$("enhancePlaceholder").classList.add("hidden");$("enhanceResultMeta").textContent=`${finalCanvas.width} × ${finalCanvas.height} px · ${formatBytes(blob.size)} · PNG`;$("enhanceResultInfo").textContent=$("enhanceAi").checked?"Superresolución IA 4× y ajustes visuales aplicados":"Ajustes visuales aplicados sin IA";$("enhanceResult").classList.remove("hidden");setAiProgress(100,"Completado");aiStatus("Mejora completada. Puedes descargar el resultado.");}catch(e){console.error(e);aiStatus(e.message||"No se pudo mejorar la imagen.",true);}finally{btn.disabled=false;setTimeout(()=>$("enhanceProgress").classList.add("hidden"),1800);}}
 function downloadEnhanced(){if(!enhancedBlob||!enhancedUrl)return;const a=document.createElement("a");a.href=enhancedUrl;a.download=$("enhanceResultName").textContent;document.body.appendChild(a);a.click();a.remove();}
@@ -214,7 +270,7 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=0.7.3",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
+ navigator.serviceWorker.register("./sw.js?v=0.7.4",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
 }
 const installButton=$("installApp");
 let installPrompt=null;
