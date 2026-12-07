@@ -7,6 +7,12 @@ Aplicación web estática, sin backend propio. Esta versión amplía el administ
 ## Identidad visual
 - Incluye el logotipo oficial proporcionado para KREOVA en `kreova-logo.jpg`.
 
+## Correcciones 0.3.2
+- Corrección del evento de acciones para abrir, exportar, descargar ZIP y eliminar proyectos.
+- Actualización segura del esquema IndexedDB para asegurar el índice de recursos.
+- Eliminación de proyectos y recursos mediante cursor dentro de una única transacción.
+- Limpieza y activación del Service Worker actualizado.
+
 ## Funciones
 - Interfaz adaptable a móvil y escritorio.
 - Navegación entre inicio y proyectos.
@@ -38,3 +44,9 @@ Los cuatro módulos multimedia todavía están en desarrollo. Esta versión es e
 - `manifest.json`: metadatos PWA.
 - `kreova-logo.jpg`: logotipo oficial de KREOVA.
 - `sw.js`: caché de recursos.
+
+## Corrección 0.3.1
+- Se prioriza la red para HTML, CSS y JavaScript y se actualiza la caché del Service Worker.
+- Se incorpora un botón para exportar directamente con extensión `.zip`, además del formato `.kreova` (también ZIP).
+- No se cambia el nombre de la base IndexedDB: los proyectos existentes permanecen guardados.
+- Si aún ves tarjetas sin el botón **Abrir**, comprueba que `app.js` e `index.html` se reemplazaron en la raíz del repositorio y recarga la página.

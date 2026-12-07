@@ -7,7 +7,7 @@
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=0.3.1">
 </head>
 <body>
 <div class="shell">
@@ -26,7 +26,7 @@
     </nav>
     <div class="side-bottom">
       <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-      <small>Versión 0.2.1 · KREOVA Core</small>
+      <small>Versión 0.3.2 · KREOVA Core</small>
     </div>
   </aside>
 
@@ -84,6 +84,11 @@
       </div>
       <div class="project-toolbar"><input id="projectSearch" type="search" placeholder="Buscar proyecto..." aria-label="Buscar proyecto"><span id="projectCount">0 proyectos</span></div>
       <div id="allProjectList" class="projects-grid"></div>
+      <section id="workspace" class="panel workspace hidden">
+        <div class="panel-head"><div><div class="eyebrow">ESPACIO DE PROYECTO</div><h2 id="workspaceTitle">Proyecto</h2><p id="workspaceInfo">Recursos guardados localmente</p></div><button class="text-button" id="closeWorkspace">← Volver a proyectos</button></div>
+        <div class="workspace-actions"><button class="primary" id="addAssets">＋ Añadir archivos</button><button class="secondary" id="exportWorkspace">↓ Exportar .kreova</button><input id="assetFiles" type="file" accept="image/*,audio/*,video/*" multiple hidden></div>
+        <div id="assetList" class="asset-grid"></div>
+      </section>
     </section>
   </main>
 </div>
@@ -99,6 +104,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js"></script>
+<script src="app.js?v=0.3.1"></script>
 </body>
 </html>
