@@ -149,7 +149,7 @@ function downloadConvertedImage(){
  const a=document.createElement("a");a.href=convertedUrl;a.download=$("resultName").textContent;document.body.appendChild(a);a.click();a.remove();toast("Descarga de imagen iniciada.");
 }
 // KREOVA Enhance: Real-ESRGAN ONNX runs locally. Model cache uses a separate IndexedDB database.
-const AI_MODEL_URL="https://huggingface.co/openpixels-app/browser-models/resolve/main/realesr_general_x4v3.onnx";
+const AI_MODEL_URL="https://huggingface.co/openpixels-app/browser-models/resolve/e618190d21568175ea4d6d73a85dc599c4e36139/realesr_general_x4v3.onnx";
 const AI_MODEL_SHA256="0e121299bf9b23a764d3f9e2120d0d0727d5ac5032e03a46cb78d28bcc7c6872";
 const AI_MODEL_DB="kreova-ai-models",AI_MODEL_KEY="realesr-general-x4v3";
 let enhanceFile=null,enhanceImage=null,enhancedBlob=null,enhancedUrl=null,ortReady=null,aiModelPromise=null;
@@ -158,7 +158,25 @@ function openAiDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open
 async function getCachedModel(){const d=await openAiDB();return new Promise((resolve,reject)=>{const r=d.transaction("models").objectStore("models").get(AI_MODEL_KEY);r.onsuccess=()=>{d.close();resolve(r.result||null);};r.onerror=()=>{d.close();reject(r.error);};});}
 async function saveCachedModel(blob){const d=await openAiDB();return new Promise((resolve,reject)=>{const t=d.transaction("models","readwrite");t.objectStore("models").put(blob,AI_MODEL_KEY);t.oncomplete=()=>{d.close();resolve();};t.onerror=()=>{d.close();reject(t.error);};});}
 async function loadOrt(){if(ortReady)return ortReady;ortReady=new Promise((resolve,reject)=>{if(window.ort){resolve(window.ort);return;}const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.webgpu.min.js";sc.onload=()=>window.ort?resolve(window.ort):reject(Error("No se pudo iniciar ONNX Runtime Web."));sc.onerror=()=>reject(Error("No se pudo descargar el motor de IA. Conéctate a Internet e inténtalo de nuevo."));document.head.appendChild(sc);});return ortReady;}
-async function fetchAiModel(){let blob=await getCachedModel();if(blob){$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";return blob;}if(!navigator.onLine)throw Error("El modelo aún no está descargado. Conéctate a Internet para la primera descarga.");$("aiModelStatus").textContent="Descargando modelo IA…";const res=await fetch(AI_MODEL_URL);if(!res.ok)throw Error("No se pudo descargar el modelo de IA.");const blobOut=await res.blob();if(blobOut.size<1000000)throw Error("El archivo del modelo está incompleto.");const digest=await crypto.subtle.digest("SHA-256",await blobOut.arrayBuffer());const checksum=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");if(checksum!==AI_MODEL_SHA256)throw Error("La verificación de integridad del modelo falló. No se guardó el archivo.");await saveCachedModel(blobOut);$("aiModelStatus").textContent="Modelo descargado y guardado localmente · listo";return blobOut;}
+async function fetchAiModel(){
+ let blob=await getCachedModel();
+ if(blob){$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";return blob;}
+ if(!navigator.onLine)throw Error("No hay conexión. Conéctate a Internet para descargar el modelo por primera vez.");
+ const status=$("aiModelStatus");if(status)status.textContent="Conectando con el repositorio del modelo…";
+ let res;
+ try{res=await fetch(AI_MODEL_URL,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store"});}
+ catch(err){throw Error("No se pudo conectar con Hugging Face. Comprueba tu conexión o prueba otra red. Detalle: "+(err.message||"error de red"));}
+ if(!res.ok)throw Error("El servidor del modelo respondió HTTP "+res.status+". Inténtalo más tarde.");
+ const blobOut=await res.blob();
+ if(blobOut.size<1000000)throw Error("La descarga llegó incompleta ("+formatBytes(blobOut.size)+"). No se guardó.");
+ if(status)status.textContent="Verificando modelo IA…";
+ const digest=await crypto.subtle.digest("SHA-256",await blobOut.arrayBuffer());
+ const checksum=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
+ if(checksum!==AI_MODEL_SHA256)throw Error("La verificación SHA-256 falló. El archivo no coincide con el modelo oficial y no se guardó.");
+ await saveCachedModel(blobOut);
+ if(status)status.textContent="Modelo descargado y guardado localmente · listo";
+ return blobOut;
+}
 async function getAiSession(){if(aiModelPromise)return aiModelPromise;aiModelPromise=(async()=>{const ort=await loadOrt();ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";const model=await fetchAiModel();const bytes=await model.arrayBuffer();let session;try{session=await ort.InferenceSession.create(bytes,{executionProviders:["webgpu","wasm"],graphOptimizationLevel:"all"});}catch(_){session=await ort.InferenceSession.create(bytes,{executionProviders:["wasm"],graphOptimizationLevel:"all"});}return {ort,session};})();try{return await aiModelPromise;}catch(e){aiModelPromise=null;throw e;}}
 function loadEnhanceFile(file){if(!file)return;if(!file.type.startsWith("image/")){aiStatus("Selecciona un archivo de imagen compatible.",true);return;}if(enhanceUrl)URL.revokeObjectURL(enhanceUrl);enhanceFile=file;enhanceUrl=URL.createObjectURL(file);const im=new Image();im.onload=()=>{enhanceImage=im;$("enhanceOriginal").src=enhanceUrl;$("enhanceSourceInfo").textContent=`${file.name} · ${im.naturalWidth} × ${im.naturalHeight} px · ${formatBytes(file.size)}`;$("enhanceSourceInfo").classList.remove("hidden");$("runEnhance").disabled=false;$("enhanceResult").classList.add("hidden");aiStatus("Imagen lista. Descarga el modelo IA o inicia la mejora.");};im.onerror=()=>aiStatus("No se pudo abrir la imagen.",true);im.src=enhanceUrl;}
 function setAiProgress(p,t){$("enhanceProgress").classList.remove("hidden");$("enhanceProgressBar").value=p;$("enhanceProgressPct").textContent=Math.round(p)+"%";$("enhanceProgressText").textContent=t;}
@@ -187,7 +205,7 @@ $("downloadConverted").onclick=downloadConvertedImage;
 const drop=$("imageDrop");["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("dragover");}));["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("dragover");}));drop.addEventListener("drop",e=>loadImageFile(e.dataTransfer.files[0]));
 // KREOVA Enhance events
 $("enhanceInput").onchange=e=>loadEnhanceFile(e.target.files[0]);
-$("downloadAiModel").onclick=async()=>{const b=$("downloadAiModel");b.disabled=true;try{await loadOrt();await fetchAiModel();toast("Modelo IA listo para usar localmente.");}catch(e){aiStatus(e.message,true);}finally{b.disabled=false;}};
+$("downloadAiModel").onclick=async()=>{const b=$("downloadAiModel");b.disabled=true;try{await fetchAiModel();aiStatus("Modelo IA descargado y guardado en este dispositivo.");toast("Modelo IA listo para usar localmente.");}catch(e){console.error("KREOVA model download:",e);aiStatus(e.message||"No se pudo descargar el modelo.",true);}finally{b.disabled=false;}};
 $("runEnhance").onclick=enhanceSelected;$("downloadEnhanced").onclick=downloadEnhanced;
 $("enhancePreset").onchange=()=>{const presets={photo:[20,15,0,100],denoise:[12,65,5,100],detail:[65,5,0,110],illustration:[35,8,0,115]};const v=presets[$("enhancePreset").value];["enhanceSharp","enhanceDenoise","enhanceLight","enhanceColor"].forEach((id,i)=>{$(id).value=v[i];$(id+"Val").textContent=i===2?String(v[i]):v[i]+"%";});};
 ["enhanceSharp","enhanceDenoise","enhanceLight","enhanceColor"].forEach(id=>$(id).oninput=()=>{$(id+"Val").textContent=id==="enhanceLight"?$(id).value:$(id).value+"%";});

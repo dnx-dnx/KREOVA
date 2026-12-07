@@ -1,8 +1,8 @@
-# KREOVA PWA 0.7.0
+# KREOVA PWA 0.7.1
 
 KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para GitHub Pages.
 
-## Novedades 0.7.0
+## Novedades 0.7.1
 - KREOVA Enhance: superresolución IA 4× mediante Real-ESRGAN General x4v3 (ONNX Runtime Web).
 - El modelo se descarga bajo demanda y se almacena en una base IndexedDB independiente (`kreova-ai-models`).
 - Ajustes locales de enfoque, suavizado aproximado, iluminación y saturación.
@@ -13,7 +13,7 @@ KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para Gi
 1. Descomprime el ZIP.
 2. Sube los archivos que están dentro de `KREOVA/` a la raíz del repositorio, reemplazando los anteriores.
 3. Espera la publicación de GitHub Pages y abre KREOVA con conexión para actualizar la caché.
-4. En KREOVA Enhance, descarga el modelo IA la primera vez. Después se conserva en IndexedDB para uso sin conexión (el motor ONNX Runtime Web se carga desde CDN y requiere conectividad si no está ya en caché del navegador).
+4. En KREOVA Enhance, descarga el modelo IA la primera vez; la descarga del modelo ya no depende de cargar previamente ONNX Runtime. Después se conserva en IndexedDB para uso sin conexión (el motor ONNX Runtime Web se carga desde CDN y requiere conectividad si no está ya en caché del navegador).
 
 ## Privacidad y limitaciones
 - Las imágenes se procesan en el dispositivo; no se envían a un backend. El modelo se obtiene desde Hugging Face y ONNX Runtime Web desde jsDelivr.
