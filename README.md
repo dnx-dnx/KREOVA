@@ -1,35 +1,40 @@
-# KREOVA Core — 0.1.0
+# KREOVA Core 0.2.1
 
 **OPEN CREATIVE ECOSYSTEM**
 
-Primera base funcional de KREOVA: aplicación web estática, sin backend propio y con almacenamiento local mediante IndexedDB.
+Aplicación web estática, sin backend propio. Esta versión amplía el administrador local de proyectos.
 
-## Incluye
-- Panel principal y navegación responsive.
-- Secciones iniciales para Voice, Edit, Studio y Convert.
-- Creación, listado y eliminación de proyectos locales.
-- Exportación preliminar de proyectos con extensión `.kreova`.
-- Manifest y Service Worker iniciales.
+## Identidad visual
+- Incluye el logotipo oficial proporcionado para KREOVA en `kreova-logo.jpg`.
 
-## Importante sobre el formato
-En esta versión 0.1, `.kreova` es un documento JSON con estructura versionada, no un paquete ZIP. La estructura ZIP con recursos multimedia se implementará cuando se incorporen los activos y las líneas de tiempo.
+## Funciones
+- Interfaz adaptable a móvil y escritorio.
+- Navegación entre inicio y proyectos.
+- Creación, búsqueda, listado y eliminación de proyectos.
+- Exportación e importación de archivos `.kreova`.
+- Almacenamiento local mediante IndexedDB.
+- Manifest PWA y Service Worker básico.
 
-## Ejecutar localmente
-Abre `index.html` en un navegador moderno. Para probar el Service Worker y la instalación PWA, sirve la carpeta mediante un servidor HTTP local.
+## Formato `.kreova` en 0.2.0
+En esta versión, `.kreova` es un documento JSON versionado que contiene metadatos y estructura del proyecto. Todavía no es un contenedor ZIP con medios incrustados. El paquete ZIP se incorporará cuando se desarrolle la gestión de recursos multimedia.
 
-## Publicar en GitHub Pages
-1. Crea un repositorio llamado `KREOVA`.
-2. Sube el contenido de esta carpeta a la raíz del repositorio.
-3. En GitHub abre **Settings → Pages**.
-4. Selecciona **Deploy from a branch**, rama `main`, carpeta `/ (root)`.
-5. Guarda y espera la publicación.
+## Actualizar GitHub Pages
+1. Descomprime el ZIP.
+2. Sube los archivos de esta carpeta directamente a la raíz del repositorio, reemplazando los archivos anteriores.
+3. Confirma los cambios con **Commit changes**.
+4. Espera a que GitHub Pages publique la actualización.
+5. Si el navegador muestra la versión anterior, recarga la página o borra la caché del sitio.
 
-## Privacidad y límites
-Los proyectos se almacenan en IndexedDB en el navegador y dispositivo actuales. Borrar los datos del sitio o cambiar de navegador/dispositivo puede hacer que se pierdan. Exporta copias de seguridad. Esta versión no sincroniza proyectos ni incluye procesamiento multimedia todavía.
+## Datos y privacidad
+Los proyectos permanecen en IndexedDB del navegador y dispositivo donde se crearon. Exporta copias `.kreova` para trasladarlos o respaldarlos. Borrar los datos del sitio puede eliminar los proyectos locales. No existe sincronización en la nube.
 
-## Estructura
+## Limitaciones
+Los cuatro módulos multimedia todavía están en desarrollo. Esta versión es el núcleo de gestión de proyectos y no realiza edición ni conversión multimedia.
+
+## Archivos
 - `index.html`: interfaz.
 - `styles.css`: estilos.
-- `app.js`: lógica y almacenamiento local.
+- `app.js`: lógica, importación/exportación y almacenamiento local.
 - `manifest.json`: metadatos PWA.
-- `sw.js`: caché inicial.
+- `kreova-logo.jpg`: logotipo oficial de KREOVA.
+- `sw.js`: caché de recursos.

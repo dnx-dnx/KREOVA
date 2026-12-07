@@ -1,107 +1,32 @@
-const DB_NAME = "kreova-local";
-const DB_VERSION = 1;
+const DB_NAME="kreova-local", DB_VERSION=1, FORMAT="KREOVA_PROJECT";
 let db;
-const $ = (id) => document.getElementById(id);
-
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const database = request.result;
-      if (!database.objectStoreNames.contains("projects")) {
-        const store = database.createObjectStore("projects", { keyPath: "id" });
-        store.createIndex("updatedAt", "updatedAt");
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-function store(mode = "readonly") { return db.transaction("projects", mode).objectStore("projects"); }
-function getAllProjects() {
-  return new Promise((resolve, reject) => {
-    const req = store().getAll();
-    req.onsuccess = () => resolve(req.result.sort((a,b) => b.updatedAt-a.updatedAt));
-    req.onerror = () => reject(req.error);
-  });
-}
-function saveProject(project) {
-  return new Promise((resolve, reject) => {
-    const req = store("readwrite").put(project);
-    req.onsuccess = () => resolve(project);
-    req.onerror = () => reject(req.error);
-  });
-}
-function deleteProject(id) {
-  return new Promise((resolve, reject) => {
-    const req = store("readwrite").delete(id);
-    req.onsuccess = resolve;
-    req.onerror = () => reject(req.error);
-  });
-}
-function makeId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
-function dateLabel(ts) { return new Intl.DateTimeFormat("es-GT",{dateStyle:"medium"}).format(new Date(ts)); }
-function typeLabel(type) { return ({general:"General",voice:"Voice",edit:"Edit",studio:"Studio",convert:"Convert"})[type] || "General"; }
-function toast(message) {
-  const el = $("toast"); el.textContent = message; el.classList.add("show");
-  clearTimeout(toast.timer); toast.timer = setTimeout(()=>el.classList.remove("show"),2500);
-}
-function projectCard(p) {
-  return `<article class="project-card"><span class="project-tag">${typeLabel(p.type)}</span><h3>${escapeHTML(p.name)}</h3><p>Modificado: ${dateLabel(p.updatedAt)}</p><div class="project-actions"><button class="secondary" data-export="${p.id}">Exportar</button><button class="secondary" data-delete="${p.id}">Eliminar</button></div></article>`;
-}
-function escapeHTML(value) { return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-async function renderProjects() {
-  const projects = await getAllProjects();
-  $("recentProjects").innerHTML = projects.length ? projects.slice(0,4).map(p=>`<div class="recent-item"><div><strong>${escapeHTML(p.name)}</strong><small>${typeLabel(p.type)} · ${dateLabel(p.updatedAt)}</small></div><button data-export="${p.id}">Exportar</button></div>`).join("") : '<div class="empty">Todavía no tienes proyectos. Crea uno para comenzar.</div>';
-  $("allProjectList").innerHTML = projects.length ? projects.map(projectCard).join("") : '<div class="empty">No hay proyectos guardados todavía.</div>';
-}
-function showView(view) {
-  $("homeView").classList.toggle("hidden", view !== "home");
-  $("projectsView").classList.toggle("hidden", view !== "projects");
-  $("currentSection").textContent = view === "home" ? "Inicio" : "Mis proyectos";
-  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
-  $("sidebar").classList.remove("open");
-}
-function openDialog() { $("projectDialog").showModal(); $("projectName").focus(); }
-async function exportProject(id) {
-  const p = (await getAllProjects()).find(x=>x.id===id); if (!p) return;
-  // Versión inicial: archivo JSON con extensión .kreova. El contenedor ZIP se incorporará en una versión posterior.
-  const payload = { format:"KREOVA_PROJECT", formatVersion:1, exportedAt:new Date().toISOString(), project:p };
-  const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
-  const url = URL.createObjectURL(blob); const a=document.createElement("a");
-  a.href=url; a.download=`${p.name.replace(/[^a-z0-9-_]/gi,"_")}.kreova`; a.click();
-  URL.revokeObjectURL(url); toast("Proyecto exportado.");
-}
-async function handleActions(e) {
-  const exportId=e.target.closest("[data-export]")?.dataset.export;
-  const deleteId=e.target.closest("[data-delete]")?.dataset.delete;
-  if(exportId) await exportProject(exportId);
-  if(deleteId && confirm("¿Eliminar este proyecto de este dispositivo?")) {
-    await deleteProject(deleteId); await renderProjects(); toast("Proyecto eliminado.");
-  }
-}
-async function init() {
-  try { db = await openDB(); }
-  catch(err) { console.error(err); toast("No se pudo iniciar el almacenamiento local."); return; }
-  await renderProjects();
-  $("newProjectHero").onclick = openDialog;
-  $("newProjectPage").onclick = openDialog;
-  $("viewProjects").onclick = () => showView("projects");
-  $("allProjects").onclick = () => showView("projects");
-  $("closeDialog").onclick = $("cancelDialog").onclick = () => $("projectDialog").close();
-  $("projectForm").onsubmit = async (e) => {
-    e.preventDefault();
-    const name=$("projectName").value.trim(); if(!name) return;
-    const now=Date.now();
-    await saveProject({id:makeId(),name,type:$("projectType").value,createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}});
-    $("projectDialog").close(); $("projectForm").reset(); await renderProjects(); toast("Proyecto creado y guardado localmente.");
-  };
-  document.addEventListener("click",handleActions);
-  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));
-  document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));
-  $("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker:",err));
-  }
+const $=id=>document.getElementById(id);
+const labels={general:"General",voice:"Voice",edit:"Edit",studio:"Studio",convert:"Convert"};
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("projects"))r.result.createObjectStore("projects",{keyPath:"id"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function allProjects(){return request(db.transaction("projects").objectStore("projects").getAll()).then(a=>a.sort((x,y)=>y.updatedAt-x.updatedAt));}
+function putProject(p){return request(db.transaction("projects","readwrite").objectStore("projects").put(p));}
+function removeProject(id){return request(db.transaction("projects","readwrite").objectStore("projects").delete(id));}
+function id(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function date(ts){return new Intl.DateTimeFormat("es-GT",{dateStyle:"medium"}).format(new Date(ts));}
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600);}
+function tag(type){return labels[type]||"General";}
+function exportName(name){return name.trim().replace(/[^a-z0-9-_ ]/gi,"").replace(/\s+/g,"_")||"KREOVA_Project";}
+function downloadProject(p){const doc={format:FORMAT,formatVersion:1,exportedAt:new Date().toISOString(),project:p};const blob=new Blob([JSON.stringify(doc,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=exportName(p.name)+".kreova";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function projectTile(p){return `<article class="project-card"><div class="project-preview" aria-hidden="true">✧</div><span class="project-tag">${tag(p.type)}</span><h3>${safe(p.name)}</h3><p>Última modificación: ${date(p.updatedAt)}</p><div class="project-actions"><button class="secondary" data-export="${safe(p.id)}">↓ Exportar</button><button class="secondary" data-delete="${safe(p.id)}">Eliminar</button></div></article>`;}
+async function render(){const list=await allProjects();const q=$("projectSearch").value.trim().toLowerCase();const filtered=list.filter(p=>p.name.toLowerCase().includes(q));$("projectCount").textContent=`${list.length} ${list.length===1?"proyecto":"proyectos"}`;$("allProjectList").innerHTML=filtered.length?filtered.map(projectTile).join(""):'<div class="empty">No se encontraron proyectos. Crea uno o importa un archivo .kreova.</div>';$("recentProjects").innerHTML=list.length?list.slice(0,4).map(p=>`<div class="recent-item"><div><strong>${safe(p.name)}</strong><small>${tag(p.type)} · ${date(p.updatedAt)}</small></div><button data-export="${safe(p.id)}">Exportar</button></div>`).join(""):'<div class="empty">Todavía no tienes proyectos. Crea uno para comenzar.</div>';}
+function view(name){$("homeView").classList.toggle("hidden",name!=="home");$("projectsView").classList.toggle("hidden",name!=="projects");$("currentSection").textContent=name==="home"?"Inicio":"Mis proyectos";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("sidebar").classList.remove("open");}
+function validProject(p){return p&&typeof p==="object"&&typeof p.name==="string"&&p.name.trim()&&["general","voice","edit","studio","convert"].includes(p.type)&&typeof p.createdAt==="number"&&typeof p.updatedAt==="number";}
+async function importFile(file){if(!file)return;try{const raw=JSON.parse(await file.text());if(raw.format!==FORMAT||raw.formatVersion!==1||!validProject(raw.project))throw new Error("Formato de proyecto no válido.");const imported={...raw.project,id:id(),name:raw.project.name+" (importado)",createdAt:Date.now(),updatedAt:Date.now()};await putProject(imported);await render();toast("Proyecto importado correctamente.");}catch(e){toast(e.message||"No se pudo importar el archivo.");}finally{$("importFile").value="";}}
+async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar el almacenamiento local.");return;}await render();
+$("newProjectHero").onclick=$("newProjectPage").onclick=()=>$("projectDialog").showModal();
+$("viewProjects").onclick=$("allProjects").onclick=()=>view("projects");
+$("closeDialog").onclick=$("cancelDialog").onclick=()=>$("projectDialog").close();
+$("projectForm").onsubmit=async e=>{e.preventDefault();const name=$("projectName").value.trim();if(!name)return;const now=Date.now();await putProject({id:id(),name,type:$("projectType").value,createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}});$("projectDialog").close();$("projectForm").reset();await render();toast("Proyecto creado y guardado en este dispositivo.");};
+$("importProject").onclick=()=>$("importFile").click();$("importFile").onchange=e=>importFile(e.target.files[0]);$("projectSearch").oninput=render;
+document.addEventListener("click",async e=>{const ex=e.target.closest("[data-export]")?.dataset.export;const del=e.target.closest("[data-delete]")?.dataset.delete;if(ex){const p=(await allProjects()).find(x=>x.id===ex);if(p)downloadProject(p);}if(del&&confirm("¿Eliminar este proyecto de este dispositivo?")){await removeProject(del);await render();toast("Proyecto eliminado.");}});
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>view(b.dataset.view));document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(console.warn);
 }
 document.addEventListener("DOMContentLoaded",init);
