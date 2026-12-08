@@ -11,10 +11,10 @@
 <meta content="KREOVA" name="apple-mobile-web-app-title"/>
 <meta content="KREOVA — Open Creative Ecosystem" name="description"/>
 <title>KREOVA — Open Creative Ecosystem</title>
-<link href="manifest.json?v=1.4.0" rel="manifest"/>
+<link href="manifest.json?v=1.4.1" rel="manifest"/>
 <link href="icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
 <link href="icon-192.png" rel="apple-touch-icon"/>
-<link href="styles.css?v=1.4.0" rel="stylesheet"/>
+<link href="styles.css?v=1.4.1" rel="stylesheet"/>
 <script>
 (function () {
   const localHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -42,7 +42,7 @@
 </nav>
 <div class="side-bottom">
 <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-<small>Versión 1.4.0 · KREOVA PWA</small>
+<small>Versión 1.4.1 · KREOVA PWA</small>
 </div>
 </aside>
 <main class="main">
@@ -68,31 +68,30 @@
 <div class="orb orb-a"></div><div class="orb orb-b"></div><div class="orb orb-c"></div>
 </div>
 </div>
-<div class="section-heading"><div><h2>Espacio creativo</h2><p>Cuatro áreas, un mismo ecosistema.</p></div></div>
-<div class="module-grid">
-<article class="module-card voice" data-open-view="voice" role="button" tabindex="0"><div class="module-icon">◖</div><div class="module-meta">AUDIO Y VOZ</div><h3>KREOVA Voice</h3><p>Grabación, edición de audio y herramientas de voz.</p><span class="coming">Módulo 0.5 · Disponible</span></article>
-<article class="module-card edit"><div class="module-icon">▣</div><div class="module-meta">EDICIÓN DE VIDEO</div><h3>KREOVA Edit</h3><p>Línea de tiempo, clips, títulos y composición.</p><span class="coming">En desarrollo</span></article>
-<article class="module-card studio" data-open-view="studio" role="button" tabindex="0"><div class="module-icon">✧</div><div class="module-meta">PRODUCCIÓN</div><h3>KREOVA Studio</h3><p>Herramientas para organizar producciones multimedia.</p><span class="coming">Disponible · Estudio multipista</span></article>
-<article class="module-card convert"><div class="module-icon">⇄</div><div class="module-meta">CONVERSIÓN</div><h3>KREOVA Convert</h3><p>Conversión y preparación de archivos multimedia.</p><span class="coming">Disponible</span></article>
-<article class="module-card enhance"><div class="module-icon">✧</div><div class="module-meta">MEJORA CON IA</div><h3>KREOVA Enhance</h3><p>Superresolución, restauración visual y ajustes avanzados locales.</p><span class="coming">Nuevo · IA local</span></article>
-</div><section aria-labelledby="featureHubTitle" class="panel feature-hub"><div class="panel-head"><div><div class="eyebrow">CENTRO DE CONTROL</div><h2 id="featureHubTitle">Todas las funciones y complementos</h2><p>Abre directamente cada herramienta disponible. Los controles se habilitan según el contenido cargado.</p></div></div>
-<div class="feature-category"><h3>Proyectos</h3><div class="feature-launch-grid">
+<div class="section-heading home-section-heading"><div><h2>Áreas de trabajo</h2><p>Entra a un módulo para trabajar. Cada tarjeta abre su espacio correspondiente.</p></div></div>
+<div class="module-grid home-module-grid">
+<article class="module-card voice" data-open-view="voice" role="button" tabindex="0"><div class="module-icon">◖</div><div class="module-meta">AUDIO Y VOZ</div><h3>KREOVA Voice</h3><p>Graba, importa, recorta y exporta audio.</p><span class="coming">Disponible</span></article>
+<article class="module-card studio" data-open-view="studio" role="button" tabindex="0"><div class="module-icon">✧</div><div class="module-meta">PRODUCCIÓN DE AUDIO</div><h3>KREOVA Studio</h3><p>Mezcla pistas, automatiza volumen y aplica efectos.</p><span class="coming">Disponible</span></article>
+<article class="module-card convert" data-open-view="convert" role="button" tabindex="0"><div class="module-icon">⇄</div><div class="module-meta">CONVERSIÓN</div><h3>KREOVA Convert</h3><p>Cambia dimensiones, formato y calidad de imágenes.</p><span class="coming">Disponible</span></article>
+<article class="module-card enhance" data-open-view="enhance" role="button" tabindex="0"><div class="module-icon">✧</div><div class="module-meta">MEJORA VISUAL</div><h3>KREOVA Enhance</h3><p>Mejora imágenes con herramientas locales.</p><span class="coming">Disponible · IA local</span></article>
+<article class="module-card edit module-disabled" aria-disabled="true"><div class="module-icon">▣</div><div class="module-meta">EDICIÓN DE VIDEO</div><h3>KREOVA Edit</h3><p>Edición de clips, títulos y composición de vídeo.</p><span class="coming">En desarrollo</span></article>
+</div>
+<section aria-labelledby="featureHubTitle" class="panel feature-hub"><div class="panel-head"><div><div class="eyebrow">CENTRO DE CONTROL</div><h2 id="featureHubTitle">Herramientas y complementos</h2><p>Selecciona una categoría para desplegar sus herramientas. Los botones abren el panel de trabajo correspondiente.</p></div><span class="feature-count">4 categorías</span></div>
+<details class="feature-category"><summary><span class="feature-category-icon">▤</span><span class="feature-category-copy"><strong>Proyectos</strong><small>Crear, importar, administrar y respaldar sesiones</small></span><span class="feature-category-count">5 herramientas</span></summary><div class="feature-launch-grid">
 <button class="secondary feature-launch" data-feature-view="projects">Mis proyectos</button><button class="secondary feature-launch" data-feature-action="newProjectPage" data-feature-view="projects">Crear proyecto</button><button class="secondary feature-launch" data-feature-action="importProject" data-feature-view="projects">Importar proyecto</button><button class="secondary feature-launch" data-feature-view="projects">Administrador de proyectos y copias</button><button class="secondary feature-launch" data-feature-action="saveStudioNow" data-feature-view="projects">Guardar sesión de Studio</button>
-</div></div>
-<div class="feature-category"><h3>Audio y voz</h3><div class="feature-launch-grid">
+</div></details>
+<details class="feature-category"><summary><span class="feature-category-icon">◖</span><span class="feature-category-copy"><strong>Audio y voz</strong><small>Grabar, editar una forma de onda y exportar audio</small></span><span class="feature-category-count">8 herramientas</span></summary><div class="feature-launch-grid">
 <button class="primary feature-launch" data-feature-action="startRecording" data-feature-view="voice">Grabar voz</button><button class="secondary feature-launch" data-feature-action="importAudio" data-feature-view="voice">Importar audio</button><button class="secondary feature-launch" data-feature-target="voiceWaveEditor" data-feature-view="voice">Editor de forma de onda</button><button class="secondary feature-launch" data-feature-action="voiceCut" data-feature-view="voice">Cortar selección</button><button class="secondary feature-launch" data-feature-action="voiceCopy" data-feature-view="voice">Copiar selección</button><button class="secondary feature-launch" data-feature-action="voicePaste" data-feature-view="voice">Pegar audio</button><button class="secondary feature-launch" data-feature-action="voiceSplit" data-feature-view="voice">Dividir audio</button><button class="secondary feature-launch" data-feature-action="exportVoice" data-feature-view="voice">Exportar WAV</button>
-</div></div>
-<div class="feature-category"><h3>Estudio multipista y mezcla</h3><div class="feature-launch-grid">
+</div></details>
+<details class="feature-category"><summary><span class="feature-category-icon">✧</span><span class="feature-category-copy"><strong>Estudio multipista</strong><small>Organizar pistas, automatizar, mezclar y aplicar efectos</small></span><span class="feature-category-count">10 herramientas</span></summary><div class="feature-launch-grid">
 <button class="secondary feature-launch" data-feature-view="studio">Abrir KREOVA Studio</button><button class="secondary feature-launch" data-feature-action="addVoiceTracks" data-feature-view="studio">Añadir pistas</button><button class="secondary feature-launch" data-feature-action="focusTimeline" data-feature-view="studio">Línea de tiempo</button><button class="secondary feature-launch" data-feature-target="clipAutomation" data-feature-view="studio">Volumen, fundidos y panorama</button><button class="secondary feature-launch" data-feature-action="openEQPanels" data-feature-view="studio">Ecualizador paramétrico</button><button class="secondary feature-launch" data-feature-action="openEffectsPanels" data-feature-view="studio">FX Rack · Reverb · Delay · Chorus · Distorsión</button><button class="secondary feature-launch" data-feature-action="openMasterPanel" data-feature-view="studio">Master Audio y medidor</button><button class="secondary feature-launch" data-feature-action="showAllTrackPanels" data-feature-view="studio">Mostrar todos los complementos</button><button class="secondary feature-launch" data-feature-action="playVoiceMix" data-feature-view="studio">Reproducir mezcla</button><button class="secondary feature-launch" data-feature-action="exportVoiceMix" data-feature-view="studio">Exportar mezcla WAV</button>
-</div></div>
-<div class="feature-category"><h3>Imagen</h3><div class="feature-launch-grid">
-<button class="secondary feature-launch" data-feature-action="imageInput" data-feature-view="convert">KREOVA Convert</button><button class="secondary feature-launch" data-feature-action="pickEnhanceFile" data-feature-view="enhance">KREOVA Enhance · Abrir imagen</button><button class="secondary feature-launch" data-feature-target="enhanceDiagnostic" data-feature-view="enhance">Diagnóstico de Enhance</button>
-</div></div></section>
-<section class="panel system-diagnostics" aria-labelledby="systemDiagnosticsTitle">
- <div class="panel-head"><div><div class="eyebrow">ESTADO DEL ECOSISTEMA</div><h2 id="systemDiagnosticsTitle">Diagnóstico de KREOVA</h2><p>Comprueba las capacidades principales del navegador y el almacenamiento local.</p></div><button class="secondary small" id="refreshSystemDiagnostics" type="button">Actualizar diagnóstico</button></div>
- <div class="diagnostic-grid" id="systemDiagnosticGrid" aria-live="polite"><div class="diagnostic-item"><strong>Comprobando…</strong><small>Preparando diagnóstico local</small></div></div>
- <p class="helper" id="systemDiagnosticSummary">El diagnóstico no envía archivos ni datos personales.</p>
-</section>
+</div></details>
+<details class="feature-category"><summary><span class="feature-category-icon">▧</span><span class="feature-category-copy"><strong>Imagen</strong><small>Convertir, mejorar y revisar el estado del procesamiento</small></span><span class="feature-category-count">3 herramientas</span></summary><div class="feature-launch-grid">
+<button class="secondary feature-launch" data-feature-action="imageInput" data-feature-view="convert">KREOVA Convert · Abrir imagen</button><button class="secondary feature-launch" data-feature-action="pickEnhanceFile" data-feature-view="enhance">KREOVA Enhance · Abrir imagen</button><button class="secondary feature-launch" data-feature-target="enhanceDiagnostic" data-feature-view="enhance">Diagnóstico de Enhance</button>
+</div></details></section>
+<details class="system-diagnostics-accordion"><summary><span><span class="eyebrow">ESTADO DEL ECOSISTEMA</span><strong>Diagnóstico de KREOVA</strong><small>Revisar capacidades del navegador, almacenamiento y motores locales.</small></span><span class="diagnostic-summary-action">Ver diagnóstico</span></summary>
+<section class="panel system-diagnostics" aria-labelledby="systemDiagnosticsTitle"><div class="panel-head"><div><h2 id="systemDiagnosticsTitle">Estado técnico</h2><p>Comprobación local del entorno de ejecución.</p></div><button class="secondary small" id="refreshSystemDiagnostics" type="button">Actualizar diagnóstico</button></div><div class="diagnostic-grid" id="systemDiagnosticGrid" aria-live="polite"><div class="diagnostic-item"><strong>Comprobando…</strong><small>Preparando diagnóstico local</small></div></div><p class="helper" id="systemDiagnosticSummary">El diagnóstico no envía archivos ni datos personales.</p></section>
+</details>
 <div class="lower-grid">
 <section class="panel">
 <div class="panel-head"><div><h2>Proyectos recientes</h2><p>Guardados en este dispositivo</p></div><button class="text-button" id="allProjects">Ver todos →</button></div>
@@ -200,7 +199,7 @@
 <div class="result-row"><img alt="Imagen convertida" id="resultPreview"/><div class="result-actions"><strong id="resultName">imagen-convertida.png</strong><small id="resultMeta"></small><button class="primary" id="downloadConverted">↓ Descargar imagen</button></div></div>
 </section>
 </section>
-<section class="view hidden" id="studioView"><div class="page-heading"><div><div class="eyebrow">PRODUCCIÓN Y MEZCLA DE AUDIO</div><h1>KREOVA Studio</h1><p>Estudio multipista, mezcla, automatización y complementos de audio.</p></div><span class="project-tag">Audio Engine · 1.4.0</span></div><section class="panel studio-function-panel"><div class="panel-head"><div><h2>Funciones y complementos</h2><p>Accesos directos a todas las herramientas disponibles del estudio.</p></div></div><div class="feature-launch-grid studio-launch-grid">
+<section class="view hidden" id="studioView"><div class="page-heading"><div><div class="eyebrow">PRODUCCIÓN Y MEZCLA DE AUDIO</div><h1>KREOVA Studio</h1><p>Estudio multipista, mezcla, automatización y complementos de audio.</p></div><span class="project-tag">Audio Engine · 1.4.1</span></div><section class="panel studio-function-panel"><div class="panel-head"><div><h2>Funciones y complementos</h2><p>Accesos directos a todas las herramientas disponibles del estudio.</p></div></div><div class="feature-launch-grid studio-launch-grid">
 <button class="secondary feature-launch" data-feature-action="addVoiceTracks" data-feature-view="studio">＋ Añadir pistas</button>
 <button class="secondary feature-launch" data-feature-action="focusTimeline" data-feature-view="studio">Línea de tiempo</button>
 <button class="secondary feature-launch" data-feature-action="openMasterPanel" data-feature-view="studio">Master Audio</button>
@@ -309,7 +308,7 @@
 </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="audio-engine.js?v=1.4.0"></script>
-<script src="app.js?v=1.4.0"></script>
+<script src="audio-engine.js?v=1.4.1"></script>
+<script src="app.js?v=1.4.1"></script>
 </body>
 </html>

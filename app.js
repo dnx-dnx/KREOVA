@@ -532,6 +532,7 @@ $("exportWorkspace").onclick=()=>activeProjectId&&exportProject(activeProjectId)
 $("saveStudioNow").onclick=$("studioSaveButton").onclick=()=>saveStudioSession(true);$("exportStudioBackup").onclick=async()=>{const p=await ensureStudioProject();await saveStudioSession(false);await exportProject(p.id,"kreova");};$("openStudioFromProjects").onclick=$("studioProjectsButton").onclick=()=>showView("studio");updateStorageMeter();
 document.addEventListener("click",async e=>{const open=e.target.closest("[data-open]")?.dataset.open,dup=e.target.closest("[data-duplicate]")?.dataset.duplicate,ren=e.target.closest("[data-rename]")?.dataset.rename,ex=e.target.closest("[data-export]")?.dataset.export,exzip=e.target.closest("[data-export-zip]")?.dataset.exportZip,del=e.target.closest("[data-delete]")?.dataset.delete,ra=e.target.closest("[data-remove-asset]")?.dataset.removeAsset,da=e.target.closest("[data-download-asset]")?.dataset.downloadAsset;try{if(open){showView("projects");await openWorkspace(open);}if(dup)await duplicateProject(dup);if(ren)await renameProject(ren);if(ex)await exportProject(ex,"kreova");if(exzip)await exportProject(exzip,"zip");if(del&&confirm("¿Eliminar el proyecto y todos sus recursos locales?")){await removeProject(del);await render();toast("Proyecto eliminado.");}if(ra){await removeAsset(ra);await renderAssets();await render();toast("Recurso quitado.");}if(da)await downloadAsset(da);}catch(err){console.error(err);toast(err.message||"No se pudo completar la acción.");}});
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));document.querySelectorAll("[data-open-view]").forEach(b=>{b.onclick=()=>showView(b.dataset.openView);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showView(b.dataset.openView);}};});document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));
+ document.querySelectorAll(".feature-category").forEach(group=>group.addEventListener("toggle",()=>{if(group.open)document.querySelectorAll(".feature-category[open]").forEach(other=>{if(other!==group)other.open=false;});}));
  document.querySelectorAll(".feature-launch").forEach(btn=>btn.addEventListener("click",()=>{
   const view=btn.dataset.featureView||"home",action=btn.dataset.featureAction,target=btn.dataset.featureTarget;
   showView(view);
@@ -568,7 +569,7 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=1.4.0",{updateViaCache:"none"}).then(reg=>{
+ navigator.serviceWorker.register("./sw.js?v=1.4.1",{updateViaCache:"none"}).then(reg=>{
   reg.update().catch(()=>{});
   reg.addEventListener("updatefound",()=>{
    const worker=reg.installing;if(!worker)return;
