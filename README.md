@@ -1,4 +1,4 @@
-# KREOVA PWA 0.7.4
+# KREOVA PWA 1.4.0 — Open Creative Ecosystem
 
 KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para GitHub Pages.
 
@@ -221,3 +221,92 @@ Referencias de diseño consultadas: [Tone.js](https://github.com/Tonejs/Tone.js)
 - En KREOVA Studio se agrupan accesos a línea de tiempo, automatización, EQ de cinco bandas, FX Rack, Master Audio, paneles de pista, reproducción y exportación WAV.
 - Se conserva el procesamiento local y la arquitectura PWA.
 - Referencias de diseño consultadas: Toneflix Studio (MIT), waveform-playlist (MIT) y delislt/audio-editor (MIT). KREOVA no copia sus implementaciones; adopta patrones de navegación modular, edición multipista y accesos a herramientas.
+
+
+## KREOVA PWA 1.4.0 — Project Manager
+
+- Se incorpora guardado automático de la sesión multipista de KREOVA Studio en IndexedDB (`kreova-local`), sin modificar la base ni su esquema existente.
+- Se guardan pistas como PCM Float32 local, metadatos de clips, posiciones, recortes, fundidos, envolventes de volumen/panorama, EQ, efectos, mute, volumen y ajustes maestros.
+- La sesión principal se recupera al volver a abrir la PWA en el mismo navegador/dispositivo.
+- Guardado automático con debounce al editar y guardado al ocultar/cerrar la página; botón de guardado manual.
+- Exportación de sesión `.kreova` con audio incluido; importación restaura las referencias de recursos.
+- Biblioteca de proyectos incorpora duplicar y renombrar, además de abrir, exportar y eliminar.
+- Indicador aproximado de cuota de almacenamiento mediante `navigator.storage.estimate()` cuando el navegador lo admite.
+- El almacenamiento es local al navegador. Para mover una sesión a otro dispositivo hay que exportar el paquete `.kreova` e importarlo allí. La recuperación automática no sincroniza entre dispositivos ni sustituye las copias de seguridad.
+
+### Referencias open source consultadas
+- [henteko/maycast-slice](https://github.com/henteko/maycast-slice): persistencia de proyectos y recursos de audio en IndexedDB, reapertura de sesiones y edición multipista (Apache-2.0).
+- [miltonlaufer/visualwebaudio](https://github.com/miltonlaufer/visualwebaudio): importación/exportación de proyectos JSON, IndexedDB y estado de cambios (consultar licencia del repositorio antes de reutilizar código).
+- [ahhh/basic-daw](https://github.com/ahhh/basic-daw): sesiones con audio incluido, guardado automático y exportación de bundles (consultar licencia del repositorio antes de reutilizar código).
+
+Las referencias se utilizan como guía arquitectónica. Esta versión no copia código fuente de esos repositorios ni añade dependencias externas.
+
+### Limitaciones verificadas
+- La recuperación automática se realiza en el mismo origen/navegador y perfil del dispositivo.
+- El archivo `.kreova` es la vía de traslado o respaldo entre dispositivos.
+- La cuota de almacenamiento la determina el navegador; el usuario debe mantener espacio disponible y conservar copias externas de proyectos importantes.
+- La prueba final de restauración de audio debe completarse en Android y en el navegador de publicación.
+
+
+## KREOVA PWA 1.4.0 — Auditoría de módulos y persistencia
+
+### Mapa real del proyecto
+- **Inicio / Centro de control:** navegación y accesos directos a funciones existentes.
+- **Mis proyectos:** creación, búsqueda, apertura, duplicación, renombrado, eliminación, importación y exportación de proyectos y recursos.
+- **KREOVA Voice:** grabación, importación, edición de una forma de onda, recorte, copia, pegado, división y exportación WAV.
+- **KREOVA Studio:** multipista, clips, línea de tiempo, edición temporal, automatización de volumen/panorama, EQ de cinco bandas, FX Rack y Master Audio.
+- **KREOVA Convert:** conversión local de imágenes entre PNG, JPEG y WebP, con ajuste de dimensiones y calidad.
+- **KREOVA Enhance:** superresolución Real-ESRGAN 4×, filtros convencionales, vista previa y diagnóstico.
+- **KREOVA Edit:** módulo de edición de vídeo anunciado en la navegación, todavía no implementado; se mantiene explícitamente como Próximamente.
+
+La aplicación tiene **seis vistas implementadas** (Inicio, Proyectos, Voice, Studio, Convert y Enhance), **cuatro módulos creativos disponibles** (Voice, Studio, Convert y Enhance), un módulo anunciado aún pendiente (Edit), y dos componentes transversales (núcleo PWA/almacenamiento y Audio Engine). Inicio y Proyectos son áreas de aplicación, no módulos creativos independientes.
+
+### Correcciones aplicadas en 1.4.0
+- Los cambios de volumen, fundidos y panorama de un clip ahora programan el guardado automático.
+- El arrastre de puntos de las envolventes de volumen y panorama ahora programa el guardado automático al terminar la interacción.
+- Se corrigió el selector del medidor maestro para que apunte al medidor dentro del panel Master Audio.
+- Se sincronizaron las etiquetas de versión de KREOVA Voice en Inicio y en su sección.
+- Se sincronizaron el pie de página, manifest, referencias de recursos, Audio Engine y caché del Service Worker en 1.4.0.
+
+### Validación de esta entrega
+- `node --check` correcto para `app.js`, `audio-engine.js` y `sw.js`.
+- Estructura HTML analizada: seis vistas principales e identificadores sin duplicados.
+- Se revisaron los destinos de navegación y los botones de acceso directo del Centro de control.
+- La ejecución real en navegador y Android debe completarse en el dominio publicado; la auditoría estática no sustituye esa prueba.
+
+
+## KREOVA PWA 1.4.0 — Ecosystem Quality Upgrade
+
+### Áreas del ecosistema
+- Inicio y Centro de control.
+- Mis proyectos y almacenamiento local.
+- KREOVA Voice.
+- KREOVA Studio y Audio Engine.
+- KREOVA Convert.
+- KREOVA Enhance.
+- KREOVA Edit permanece anunciado como próximo módulo; no se presenta como editor funcional.
+
+### Mejoras aplicadas
+- Tarjetas de Convert y Enhance ahora abren sus vistas y admiten teclado.
+- Centro de control ampliado con accesos a guardado, acciones de edición, herramientas de imagen y complementos de Studio.
+- Diagnóstico local de IndexedDB, Web Audio, Canvas, Service Worker, WebGPU, ZIP comprimido, conexión y cuota de almacenamiento.
+- Importación de ZIP con soporte STORE y DEFLATE, validación CRC32, rechazo de rutas inseguras, límites de tamaño y validación previa de todos los recursos.
+- Escritura de proyectos y recursos importados dentro de una sola transacción IndexedDB para evitar proyectos parciales.
+- El selector de importación acepta `.zip` además de `.kreova` y `.json`.
+- Se conserva el guardado automático de envolventes y controles de clip corregido en 1.3.1.
+- Mensajes de ayuda cuando se abren EQ/FX sin pistas cargadas.
+
+### Referencias técnicas externas consultadas
+- AudioMass: edición de audio y flujo multipista. https://github.com/pkalogiros/audiomass
+- ToneFlix Studio: separación core/timeline/waveform/audio/controls. https://github.com/toneflix/studio
+- Omniclip y Reframe: edición de video en navegador, WebCodecs y procesamiento local. https://github.com/omni-media/omniclip · https://github.com/reframe-oss/reframe
+- 900Image, Palette y PrivatePixel: edición de imagen local, pruebas, guardado y procesamiento por lotes. https://github.com/900Labs/900Image · https://github.com/AegeanWorks/Palette · https://github.com/tengfone/privatepixel
+- Mediabunny: lectura/escritura de contenedores y codecs web. https://mediabunny.dev/
+
+Estas referencias orientan arquitectura y buenas prácticas; no se ha copiado ni integrado código de terceros en esta entrega. Los proyectos citados tienen licencias distintas; antes de incorporar código o binarios deberán revisarse sus licencias y avisos por separado.
+
+### Validación
+- Validar `app.js`, `audio-engine.js` y `sw.js` con `node --check`.
+- Validar estructura HTML, IDs únicos, navegación y destinos de botones.
+- Validar integridad de ZIP y coherencia de versiones.
+- Las pruebas de reproducción, exportación, IA y almacenamiento deben completarse en Android y en el dominio de publicación.
