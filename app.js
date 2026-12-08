@@ -57,7 +57,7 @@ async function render(){
  $("allProjectList").innerHTML=filtered.length?(await Promise.all(filtered.map(projectTile))).join(""):'<div class="empty">No se encontraron proyectos. Crea uno o importa un archivo .kreova.</div>';
  $("recentProjects").innerHTML=list.length?(await Promise.all(list.slice(0,4).map(async p=>{const a=await getAssets(p.id);return `<div class="recent-item"><div><strong>${safe(p.name)}</strong><small>${tag(p.type)} · ${date(p.updatedAt)} · ${formatBytes(a.reduce((n,x)=>n+(x.size||0),0))}</small></div><button data-open="${safe(p.id)}">Abrir</button></div>`;}))).join(""):'<div class="empty">Todavía no tienes proyectos. Crea uno para comenzar.</div>';
 }
-function showView(n){$("homeView").classList.toggle("hidden",n!=="home");$("projectsView").classList.toggle("hidden",n!=="projects");$("convertView").classList.toggle("hidden",n!=="convert");$("enhanceView").classList.toggle("hidden",n!=="enhance");$("currentSection").textContent=({home:"Inicio",projects:"Mis proyectos",convert:"KREOVA Convert",enhance:"KREOVA Enhance"})[n]||"Inicio";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===n));$("sidebar").classList.remove("open");}
+function showView(n){$("homeView").classList.toggle("hidden",n!=="home");$("projectsView").classList.toggle("hidden",n!=="projects");$("voiceView").classList.toggle("hidden",n!=="voice");$("convertView").classList.toggle("hidden",n!=="convert");$("enhanceView").classList.toggle("hidden",n!=="enhance");$("currentSection").textContent=({home:"Inicio",projects:"Mis proyectos",voice:"KREOVA Voice",convert:"KREOVA Convert",enhance:"KREOVA Enhance"})[n]||"Inicio";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===n));$("sidebar").classList.remove("open");if(n==="voice")requestVoicePermission();}
 async function openWorkspace(pid){const p=await getProject(pid);if(!p)return;activeProjectId=pid;$("workspaceTitle").textContent=p.name;$("workspaceInfo").textContent=`${tag(p.type)} · Recursos guardados localmente`;$("allProjectList").classList.add("hidden");$("workspace").classList.remove("hidden");await renderAssets();}
 function formatBytes(bytes){
  if(!bytes)return "0 B";
@@ -302,6 +302,60 @@ async function enhanceSelected(){
 }
 function downloadEnhanced(){if(!enhancedBlob||!enhancedUrl)return;const a=document.createElement("a");a.href=enhancedUrl;a.download=$("enhanceResultName").textContent;document.body.appendChild(a);a.click();a.remove();}
 
+
+// KREOVA Voice 0.1 — local capture, trim, gain and WAV export.
+let voiceBlob=null,voiceUrl=null,voiceDuration=0,voiceBuffer=null,voiceRecorder=null,voiceChunks=[],voiceStream=null,voiceStartedAt=0,voiceTimer=null;
+
+let voicePermissionState="unknown",voicePermissionRequest=null;
+async function requestVoicePermission(){
+ if(voicePermissionState==="granted"||voicePermissionRequest)return voicePermissionRequest;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+  voiceMessage("Se requiere HTTPS para habilitar el micrófono. Abre KREOVA desde su dirección segura.",true);
+  $("voiceRecordStatus").textContent="HTTPS requerido";
+  return;
+ }
+ voiceMessage("Solicitando permiso para usar el micrófono…");
+ voicePermissionRequest=(async()=>{
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   stream.getTracks().forEach(track=>track.stop());
+   voicePermissionState="granted";
+   $("voiceRecordStatus").textContent="Micrófono habilitado";
+   voiceMessage("Micrófono autorizado. Ya puedes grabar cuando quieras.");
+  }catch(error){
+   voicePermissionState="denied";
+   $("voiceRecordStatus").textContent="Permiso pendiente";
+   const denied=error?.name==="NotAllowedError"||error?.name==="PermissionDeniedError";
+   voiceMessage(denied?"No se concedió permiso al micrófono. Puedes habilitarlo desde los permisos del sitio.":(error?.message||"No se pudo acceder al micrófono."),true);
+  }finally{voicePermissionRequest=null;}
+ })();
+ return voicePermissionRequest;
+}
+function voiceMessage(message,isError=false){const el=$("voiceStatus");el.textContent=message;el.classList.toggle("error",isError);}
+function voiceClock(seconds){const m=Math.floor(seconds/60),s=Math.floor(seconds%60);return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;}
+function voiceReleaseUrl(){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
+async function loadVoiceBlob(blob,name){
+ if(!blob||!blob.size)throw Error("El archivo de audio está vacío.");
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error("Este navegador no admite Web Audio API.");
+ const ctx=new Ctx();try{const bytes=await blob.arrayBuffer();voiceBuffer=await ctx.decodeAudioData(bytes.slice(0));}finally{await ctx.close().catch(()=>{});}
+ voiceBlob=blob;voiceDuration=voiceBuffer.duration;voiceReleaseUrl();voiceUrl=URL.createObjectURL(blob);
+ const player=$("voicePlayer");player.src=voiceUrl;player.classList.remove("hidden");$("voiceEmpty").classList.add("hidden");
+ $("voiceFileMeta").textContent=`${name||"Audio"} · ${formatDuration(voiceDuration)} · ${formatBytes(blob.size)}`;
+ const start=$("voiceTrimStart"),end=$("voiceTrimEnd");start.max=voiceDuration;end.max=voiceDuration;start.value=0;end.value=voiceDuration;start.disabled=end.disabled=false;$("voiceVolume").disabled=false;
+ $("exportVoice").disabled=false;$("saveVoiceProject").disabled=false;updateVoiceSelection();voiceMessage("Audio cargado y listo para editar.");
+}
+function updateVoiceSelection(){const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),v=Number($("voiceVolume").value);$("voiceTrimStartLabel").textContent=a.toFixed(1)+" s";$("voiceTrimEndLabel").textContent=b.toFixed(1)+" s";$("voiceVolumeLabel").textContent=v+"%";$("voiceSelection").textContent=b>a?`Selección: ${formatDuration(b-a)} · ${a.toFixed(1)}–${b.toFixed(1)} s`:"El final debe ser posterior al inicio.";$("exportVoice").disabled=!(voiceBuffer&&b>a);}
+function audioBufferToWav(buffer,start,end,gain){const rate=buffer.sampleRate,from=Math.max(0,Math.floor(start*rate)),to=Math.min(buffer.length,Math.floor(end*rate)),length=to-from,channels=Math.min(buffer.numberOfChannels,2);if(length<=0)throw Error("El intervalo seleccionado no contiene audio.");const bytes=44+length*channels*2,ab=new ArrayBuffer(bytes),v=new DataView(ab);const write=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};write(0,"RIFF");v.setUint32(4,bytes-8,true);write(8,"WAVE");write(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,rate,true);v.setUint32(28,rate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);write(36,"data");v.setUint32(40,length*channels*2,true);let offset=44;for(let i=0;i<length;i++)for(let c=0;c<channels;c++){const sample=Math.max(-1,Math.min(1,buffer.getChannelData(c)[from+i]*gain));v.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2;}return new Blob([ab],{type:"audio/wav"});}
+async function exportVoice(){try{const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),gain=Number($("voiceVolume").value)/100;if(!(b>a))throw Error("Ajusta el inicio y el final del recorte.");const out=audioBufferToWav(voiceBuffer,a,b,gain),url=URL.createObjectURL(out),link=document.createElement("a");link.href=url;link.download="KREOVA_Voice_"+Date.now()+".wav";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);voiceMessage("WAV exportado correctamente.");}catch(e){voiceMessage(e.message||"No se pudo exportar el audio.",true);}}
+async function saveVoiceToProject(){try{let projects=await getAll(),project=projects.find(p=>p.type==="voice");if(!project){const now=Date.now();project={id:uid(),name:"KREOVA Voice",type:"voice",createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}};await putProject(project);}const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),gain=Number($("voiceVolume").value)/100,blob=audioBufferToWav(voiceBuffer,a,b,gain);await putAsset({id:uid(),projectId:project.id,name:"KREOVA_Voice_"+new Date().toISOString().replace(/[:.]/g,"-")+".wav",type:"audio/wav",kind:"audio",size:blob.size,blob});project.updatedAt=Date.now();await putProject(project);await render();voiceMessage("Audio WAV guardado en Mis proyectos → KREOVA Voice.");toast("Audio guardado en el proyecto Voice.");}catch(e){voiceMessage(e.message||"No se pudo guardar el audio.",true);}}
+async function startVoiceRecording(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error("El navegador no ofrece acceso al micrófono. Comprueba HTTPS y los permisos.");voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const preferred=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"],mime=preferred.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);voiceChunks=[];voiceRecorder.ondataavailable=e=>{if(e.data?.size)voiceChunks.push(e.data);};voiceRecorder.onerror=e=>voiceMessage(e.error?.message||"Error durante la grabación.",true);voiceRecorder.onstop=async()=>{try{const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});await loadVoiceBlob(blob,"Grabación "+new Date().toLocaleString("es-GT"));}catch(e){voiceMessage("No se pudo leer la grabación: "+e.message,true);}finally{voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;$("startRecording").disabled=false;$("voiceRecordStatus").textContent="En espera";$("recordHint").textContent="La grabación se procesa localmente";}};voiceRecorder.start(250);voiceStartedAt=Date.now();$("startRecording").disabled=true;$("stopRecording").disabled=false;$("recordLight").classList.add("recording");$("voiceRecordStatus").textContent="Grabando";$("recordHint").textContent="Pulsa Detener para finalizar";voiceTimer=setInterval(()=>$("recordTimer").textContent=voiceClock((Date.now()-voiceStartedAt)/1000),250);voiceMessage("Grabación en curso.");}catch(e){voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceMessage(e.message||"No se pudo iniciar la grabación.",true);}}
+function stopVoiceRecording(){if(voiceRecorder&&voiceRecorder.state!=="inactive"){voiceRecorder.stop();}clearInterval(voiceTimer);$("stopRecording").disabled=true;$("recordLight").classList.remove("recording");$("voiceRecordStatus").textContent="Procesando";$("recordHint").textContent="Preparando el audio grabado…";}
+function initVoice(){
+ $("startRecording").onclick=startVoiceRecording;$("stopRecording").onclick=stopVoiceRecording;$("importAudio").onclick=()=>$("voiceFileInput").click();
+ $("voiceFileInput").onchange=async e=>{const f=e.target.files[0];if(f){try{await loadVoiceBlob(f,f.name);}catch(err){voiceMessage(err.message||"Formato de audio no compatible.",true);}}e.target.value="";};
+ ["voiceTrimStart","voiceTrimEnd","voiceVolume"].forEach(id=>$(id).oninput=updateVoiceSelection);$("exportVoice").onclick=exportVoice;$("saveVoiceProject").onclick=saveVoiceToProject;
+}
+
 async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar IndexedDB.");return;}await render();
 $("newProjectHero").onclick=$("newProjectPage").onclick=()=>$("projectDialog").showModal();$("viewProjects").onclick=$("allProjects").onclick=()=>showView("projects");$("closeDialog").onclick=$("cancelDialog").onclick=()=>$("projectDialog").close();
 $("projectForm").onsubmit=async e=>{e.preventDefault();const name=$("projectName").value.trim(),now=Date.now();if(!name)return;await putProject({id:uid(),name,type:$("projectType").value,createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}});$("projectDialog").close();$("projectForm").reset();await render();toast("Proyecto creado.");};
@@ -310,7 +364,7 @@ $("projectSearch").oninput=render;$("closeWorkspace").onclick=()=>{$("workspace"
 $("addAssets").onclick=()=>$("assetFiles").click();$("assetFiles").onchange=e=>{if(e.target.files.length)addFiles([...e.target.files]);e.target.value="";};
 $("exportWorkspace").onclick=()=>activeProjectId&&exportProject(activeProjectId);
 document.addEventListener("click",async e=>{const open=e.target.closest("[data-open]")?.dataset.open,ex=e.target.closest("[data-export]")?.dataset.export,exzip=e.target.closest("[data-export-zip]")?.dataset.exportZip,del=e.target.closest("[data-delete]")?.dataset.delete,ra=e.target.closest("[data-remove-asset]")?.dataset.removeAsset,da=e.target.closest("[data-download-asset]")?.dataset.downloadAsset;try{if(open){showView("projects");await openWorkspace(open);}if(ex)await exportProject(ex,"kreova");if(exzip)await exportProject(exzip,"zip");if(del&&confirm("¿Eliminar el proyecto y todos sus recursos locales?")){await removeProject(del);await render();toast("Proyecto eliminado.");}if(ra){await removeAsset(ra);await renderAssets();await render();toast("Recurso quitado.");}if(da)await downloadAsset(da);}catch(err){console.error(err);toast(err.message||"No se pudo completar la acción.");}});
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>showView(b.dataset.view));document.querySelectorAll("[data-open-view]").forEach(b=>{b.onclick=()=>showView(b.dataset.openView);b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showView(b.dataset.openView);}};});document.querySelectorAll("[data-module]").forEach(b=>b.onclick=()=>toast("Este módulo se incorporará en una próxima fase."));$("menuButton").onclick=()=>$("sidebar").classList.toggle("open");
 $("imageInput").onchange=e=>loadImageFile(e.target.files[0]);
 $("outputWidth").oninput=()=>syncImageDimensions("width");
 $("outputHeight").oninput=()=>syncImageDimensions("height");
@@ -319,6 +373,8 @@ $("outputQuality").oninput=()=>$("qualityValue").textContent=$("outputQuality").
 $("convertImage").onclick=convertSelectedImage;
 $("downloadConverted").onclick=downloadConvertedImage;
 const drop=$("imageDrop");["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("dragover");}));["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("dragover");}));drop.addEventListener("drop",e=>loadImageFile(e.dataTransfer.files[0]));
+// KREOVA Voice events
+initVoice();
 // KREOVA Enhance events
 $("enhanceInput").onchange=e=>{loadEnhanceFile(e.target.files[0],"Galería Android");e.target.value="";};
 $("enhanceFileInput").onchange=e=>{loadEnhanceFile(e.target.files[0],"Selector de archivos");e.target.value="";};
@@ -332,7 +388,7 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=0.7.5",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
+ navigator.serviceWorker.register("./sw.js?v=0.8.1",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
 }
 const installButton=$("installApp");
 let installPrompt=null;

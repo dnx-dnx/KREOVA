@@ -10,10 +10,18 @@
   <meta name="apple-mobile-web-app-title" content="KREOVA">
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
-  <link rel="manifest" href="manifest.json?v=0.7.8">
+  <link rel="manifest" href="manifest.json?v=0.8.1">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.7.8">
+  <link rel="stylesheet" href="styles.css?v=0.8.1">
+<script>
+(function () {
+  const localHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  if (location.protocol === "http:" && !localHost) {
+    location.replace("https://" + location.host + location.pathname + location.search + location.hash);
+  }
+})();
+</script>
 </head>
 <body>
 <div class="shell">
@@ -25,7 +33,7 @@
       <button class="nav-item active" data-view="home">⌂ <span>Inicio</span></button>
       <button class="nav-item" data-view="projects">▤ <span>Mis proyectos</span></button>
       <div class="nav-label">ESPACIO CREATIVO</div>
-      <button class="nav-item" data-module="voice">◖ <span>KREOVA Voice</span><em>Próximamente</em></button>
+      <button class="nav-item" data-view="voice">◖ <span>KREOVA Voice</span><em>0.1</em></button>
       <button class="nav-item" data-module="edit">▣ <span>KREOVA Edit</span><em>Próximamente</em></button>
       <button class="nav-item" data-module="studio">✧ <span>KREOVA Studio</span><em>Próximamente</em></button>
       <button class="nav-item" data-view="convert">⇄ <span>KREOVA Convert</span><em>Imagen</em></button>
@@ -33,7 +41,7 @@
     </nav>
     <div class="side-bottom">
       <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-      <small>Versión 0.7.8 · KREOVA PWA</small>
+      <small>Versión 0.8.1 · KREOVA PWA</small>
     </div>
   </aside>
 
@@ -64,7 +72,7 @@
 
       <div class="section-heading"><div><h2>Espacio creativo</h2><p>Cuatro áreas, un mismo ecosistema.</p></div></div>
       <div class="module-grid">
-        <article class="module-card voice"><div class="module-icon">◖</div><div class="module-meta">AUDIO Y VOZ</div><h3>KREOVA Voice</h3><p>Grabación, edición de audio y herramientas de voz.</p><span class="coming">En desarrollo</span></article>
+        <article class="module-card voice" role="button" tabindex="0" data-open-view="voice"><div class="module-icon">◖</div><div class="module-meta">AUDIO Y VOZ</div><h3>KREOVA Voice</h3><p>Grabación, edición de audio y herramientas de voz.</p><span class="coming">Módulo 0.1 · Disponible</span></article>
         <article class="module-card edit"><div class="module-icon">▣</div><div class="module-meta">EDICIÓN DE VIDEO</div><h3>KREOVA Edit</h3><p>Línea de tiempo, clips, títulos y composición.</p><span class="coming">En desarrollo</span></article>
         <article class="module-card studio"><div class="module-icon">✧</div><div class="module-meta">PRODUCCIÓN</div><h3>KREOVA Studio</h3><p>Herramientas para organizar producciones multimedia.</p><span class="coming">En desarrollo</span></article>
         <article class="module-card convert"><div class="module-icon">⇄</div><div class="module-meta">CONVERSIÓN</div><h3>KREOVA Convert</h3><p>Conversión y preparación de archivos multimedia.</p><span class="coming">Disponible</span></article>
@@ -97,6 +105,32 @@
         <div class="workspace-actions"><button class="primary" id="addAssets">＋ Añadir archivos</button><button class="secondary" id="exportWorkspace">↓ Exportar .kreova</button><input id="assetFiles" type="file" accept="image/*,audio/*,video/*" multiple hidden></div>
         <div id="assetList" class="asset-grid"></div>
       </section>
+    </section>
+
+    <section class="view hidden" id="voiceView">
+      <div class="page-heading"><div><div class="eyebrow">AUDIO Y PRODUCCIÓN DE VOZ</div><h1>KREOVA Voice</h1><p>Graba, importa, recorta y exporta audio directamente en tu dispositivo.</p></div><span class="project-tag">Módulo 0.1 · Audio</span></div>
+      <div class="voice-layout">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Grabación</h2><p>Utiliza el micrófono de tu dispositivo</p></div><span class="voice-status" id="voiceRecordStatus">En espera</span></div>
+          <div class="record-console"><div class="record-light" id="recordLight"></div><strong id="recordTimer">00:00</strong><small id="recordHint">La grabación se procesa localmente</small></div>
+          <div class="voice-actions"><button class="primary" id="startRecording">● Grabar</button><button class="secondary" id="stopRecording" disabled>■ Detener</button><button class="secondary" id="importAudio">↑ Importar audio</button><input type="file" id="voiceFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden></div>
+          <p class="helper">La grabación requiere permiso de micrófono y una conexión segura (HTTPS o localhost). La compatibilidad de formatos depende del navegador.</p>
+          <div class="convert-status" id="voiceStatus" aria-live="polite"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div><h2>Archivo de audio</h2><p id="voiceFileMeta">Ningún audio seleccionado</p></div></div>
+          <div class="voice-wave-placeholder" id="voiceEmpty">◖<span>Importa un audio o realiza una grabación</span></div>
+          <audio id="voicePlayer" controls class="voice-player hidden"></audio>
+          <div class="voice-edit-controls">
+            <div class="quality-row"><label for="voiceTrimStart">Inicio del recorte</label><strong id="voiceTrimStartLabel">0.0 s</strong></div><input id="voiceTrimStart" type="range" min="0" max="1" step="0.1" value="0" disabled>
+            <div class="quality-row"><label for="voiceTrimEnd">Final del recorte</label><strong id="voiceTrimEndLabel">0.0 s</strong></div><input id="voiceTrimEnd" type="range" min="0" max="1" step="0.1" value="1" disabled>
+            <div class="quality-row"><label for="voiceVolume">Volumen de salida</label><strong id="voiceVolumeLabel">100%</strong></div><input id="voiceVolume" type="range" min="0" max="200" step="1" value="100" disabled>
+            <div class="voice-selection" id="voiceSelection">Selecciona un archivo para habilitar la edición.</div>
+          </div>
+          <div class="voice-actions"><button class="primary" id="exportVoice" disabled>↓ Exportar WAV</button><button class="secondary" id="saveVoiceProject" disabled>Guardar en proyecto</button></div>
+        </section>
+      </div>
+      <section class="panel voice-info-panel"><div class="panel-head"><div><h2>Alcance de Voice 0.1</h2><p>Funciones disponibles en esta primera versión</p></div></div><div class="voice-feature-grid"><div><b>01</b><strong>Grabación</strong><small>Captura desde el micrófono.</small></div><div><b>02</b><strong>Importación</strong><small>Archivos de audio del dispositivo.</small></div><div><b>03</b><strong>Edición básica</strong><small>Recorte por inicio y final, control de volumen.</small></div><div><b>04</b><strong>Exportación</strong><small>Salida WAV procesada localmente.</small></div></div></section>
     </section>
 
     <section class="view hidden" id="convertView">
@@ -188,6 +222,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=0.7.8"></script>
+<script src="app.js?v=0.8.1"></script>
 </body>
 </html>

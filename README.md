@@ -77,3 +77,28 @@ KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para Gi
 - El panel de diagnóstico registra nombre, tamaño, tipo MIME, dimensiones y método de selección.
 - KREOVA procesa exactamente los píxeles que recibe; no puede reconstruir la resolución original si Android o el proveedor de galería entrega una copia reducida.
 - No se modifica ni reinicializa la base IndexedDB `kreova-local`.
+
+## KREOVA PWA 0.8.0 — KREOVA Voice 0.1
+
+Se incorpora el primer módulo funcional de KREOVA Voice:
+
+- Grabación desde el micrófono mediante MediaRecorder (requiere HTTPS o localhost y permiso del usuario).
+- Importación de archivos de audio admitidos por el navegador.
+- Reproducción del audio seleccionado.
+- Recorte por punto inicial y final.
+- Ajuste de volumen de salida.
+- Exportación del fragmento procesado a WAV PCM de 16 bits.
+- Guardado del WAV en un proyecto local `KREOVA Voice` mediante IndexedDB.
+
+El procesamiento se realiza en el navegador. La compatibilidad de formatos de entrada depende del navegador y del dispositivo. Esta versión es una primera herramienta de edición de una sola pista; todavía no incluye mezcla multipista, reducción de ruido, efectos ni automatización.
+
+KREOVA Enhance se conserva sin cambios funcionales en esta versión.
+
+
+## KREOVA 0.8.1 — HTTPS y permiso de micrófono
+
+- La aplicación redirige automáticamente de HTTP a HTTPS, excepto en `localhost`.
+- Al entrar por primera vez a **KREOVA Voice**, el navegador solicita el permiso del micrófono. La comprobación abre y cierra el flujo de audio sin iniciar una grabación.
+- Después de conceder el permiso, el botón **Grabar** queda listo para iniciar la captura.
+- Para GitHub Pages, activa también **Settings → Pages → Enforce HTTPS** en el repositorio. Esta opción es una configuración de GitHub y no puede activarse desde los archivos del sitio.
+- El permiso puede administrarse posteriormente desde la configuración del sitio en el navegador.
