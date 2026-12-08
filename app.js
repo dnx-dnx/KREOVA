@@ -492,7 +492,18 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=0.9.0",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
+ navigator.serviceWorker.register("./sw.js?v=0.9.1",{updateViaCache:"none"}).then(reg=>{
+  reg.update().catch(()=>{});
+  reg.addEventListener("updatefound",()=>{
+   const worker=reg.installing;if(!worker)return;
+   worker.addEventListener("statechange",()=>{
+    if(worker.state==="installed"&&navigator.serviceWorker.controller){worker.postMessage({type:"SKIP_WAITING"});}
+   });
+  });
+ }).catch(err=>console.warn("KREOVA: no se pudo actualizar el Service Worker",err));
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+  if(!window.__kreovaReloading){window.__kreovaReloading=true;location.reload();}
+ });
 }
 const installButton=$("installApp");
 let installPrompt=null;
