@@ -119,3 +119,84 @@ KREOVA Enhance se conserva sin cambios funcionales en esta versión.
 - La reproducción y la exportación WAV multipista aplican el volumen y los fundidos de cada clip.
 - Los ajustes de automatización forman parte del historial Deshacer/Rehacer.
 - No se modifica el esquema de IndexedDB ni se requiere backend.
+
+## KREOVA PWA 0.9.4 — precisión temporal de la línea de tiempo
+- Control de zoom de la línea de tiempo entre 30 y 180 píxeles por segundo.
+- Ajuste opcional a cuadrícula con intervalos de 1 s, 0.1 s o 0.01 s al arrastrar clips.
+- Campo numérico para establecer el inicio exacto del clip seleccionado con precisión de centésimas de segundo.
+- Los cambios del inicio exacto se registran en Deshacer/Rehacer.
+- Se conservan la automatización de volumen y los fundidos por clip de la versión 0.9.2.
+
+
+## KREOVA PWA 0.9.4 — forma de onda y fundidos visuales
+- Cada clip muestra una forma de onda calculada localmente a partir del primer canal de su AudioBuffer.
+- Los fundidos de entrada y salida se representan sobre el clip con zonas sombreadas y etiquetas IN/OUT.
+- La visualización se actualiza al modificar los controles de fundido.
+- La representación es visual; el audio sigue usando los mismos parámetros de reproducción y exportación de 0.9.3.
+- No se modifica el esquema de IndexedDB ni se requiere conexión a un servidor.
+
+
+## KREOVA PWA 0.9.5 — envolventes de volumen por clip
+
+- Curva de volumen editable directamente sobre la forma de onda de cada clip.
+- Tocar/clicar en la curva agrega un punto; arrastrar modifica su tiempo y nivel.
+- Clic derecho sobre un punto lo elimina (en pantallas táctiles, usa el menú contextual del navegador si está disponible).
+- Restablecimiento de curva a volumen uniforme.
+- Las curvas se aplican durante reproducción y exportación WAV multipista, combinadas con volumen de pista, volumen de clip y fundidos.
+- Las curvas se incluyen en deshacer/rehacer y se dividen proporcionalmente al dividir un clip.
+
+Los puntos extremos quedan anclados al inicio y final del clip. El nivel de la envolvente va de 0 a 200 %.
+
+
+## KREOVA PWA 0.9.6 — panorama estéreo por clip
+
+- Control de panorama independiente por clip, desde izquierda total (-100 %) hasta derecha total (+100 %), con centro (0 %).
+- El panorama se aplica durante la reproducción multipista y en la exportación WAV mediante Web Audio StereoPannerNode.
+- Conserva el editor de envolventes de volumen, fundidos, zoom y precisión temporal de la versión anterior.
+- Procesamiento local en el navegador; no requiere backend.
+
+Nota: el panorama se establece por clip y permanece constante durante su reproducción; no es todavía una curva de panorama automatizada en el tiempo.
+
+
+## KREOVA PWA 0.9.7 — automatización panorámica
+
+- Cada clip admite una curva de panorama independiente, con puntos de control entre -100 % (izquierda) y +100 % (derecha).
+- Toca o haz clic sobre la línea cian del clip para añadir puntos; arrástralos verticalmente para cambiar el panorama y usa clic derecho sobre un punto para eliminarlo (si quedan más de dos).
+- La curva se aplica durante la reproducción multipista y la exportación WAV mediante StereoPannerNode.
+- Las curvas se incluyen en el historial de deshacer/rehacer.
+
+
+## KREOVA PWA 0.9.8 — Master Audio
+
+- Control de volumen maestro de 0 a 150 %, aplicado después de la suma de todas las pistas.
+- Protección de picos opcional mediante `DynamicsCompressorNode` configurado con umbral de −1 dBFS, ratio 20:1, knee 0 dB, ataque 3 ms y release 120 ms. Es un limitador tipo soft-knee de Web Audio, no un brickwall true-peak.
+- Medidor de nivel de salida en dBFS durante la reproducción, con lectura de pico de la ventana de análisis.
+- La exportación WAV usa el mismo volumen maestro y la misma configuración de protección.
+- Todo el procesamiento permanece local en el navegador; no requiere backend ni servicios externos.
+
+Referencia de implementación: Web Audio API (`GainNode`, `DynamicsCompressorNode`, `AnalyserNode`) y los patrones de cadena de procesamiento descritos por el proyecto open source `delislt/audio-editor`; el medidor se basa en el análisis temporal de Web Audio.
+
+
+## KREOVA PWA 0.9.9 — ecualizador paramétrico de cinco bandas
+- Cada pista multipista incorpora cinco bandas de EQ: graves (shelf 120 Hz), medios bajos (peaking 400 Hz), medios (peaking 1 kHz), medios altos (peaking 4 kHz) y agudos (shelf 10 kHz).
+- Ganancia ajustable por banda entre −12 y +12 dB, en pasos de 0.5 dB, con opción de restablecer la respuesta plana.
+- El EQ se procesa mediante nodos BiquadFilter de Web Audio API y se aplica tanto a reproducción en tiempo real como a exportación WAV offline.
+- La configuración pertenece a cada pista; no modifica el archivo de audio original.
+- Inspiración técnica consultada: `teropa/weq8` (MIT), que documenta ecualización basada en BiquadFilterNodes y filtros shelf/peaking; y Tone.js (MIT) como referencia de arquitectura Web Audio. KREOVA implementa la cadena con APIs nativas y no incorpora código externo de esos proyectos.
+- No requiere backend ni conexión externa.
+
+
+## KREOVA PWA 1.0.0 — Audio Engine
+
+- Se separan las primitivas de construcción del grafo Web Audio en `audio-engine.js`, independientes de la interfaz y del transporte de la aplicación.
+- El motor recibe un `AudioContext` y opciones desde la capa de aplicación; no crea permisos, controles DOM ni estado de proyecto.
+- EQ de pista, conexión de cadenas y cadena maestra se delegan al motor modular.
+- Se conserva el procesamiento Web Audio nativo, sin dependencias externas obligatorias ni backend.
+- La interfaz y el transporte permanecen en `app.js`; el motor puede ampliarse con nuevos procesadores y rutas en versiones posteriores.
+
+### Referencias de arquitectura
+- Web Audio API: grafo modular de `AudioNode` y conexión de nodos. https://www.w3.org/TR/webaudio/
+- Tone.js: transporte y bloques de construcción de audio de alto nivel. https://github.com/Tonejs/Tone.js (MIT).
+- audiojs/web-audio-api: separación entre grafo, nodos y DSP. https://github.com/audiojs/web-audio-api (MIT; implementación para Node.js, no dependencia incluida en KREOVA).
+
+KREOVA no incorpora ni copia código de esos proyectos en esta versión; se utilizan como referencias de diseño.

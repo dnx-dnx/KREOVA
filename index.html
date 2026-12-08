@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="KREOVA">
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
-  <link rel="manifest" href="manifest.json?v=0.9.2">
+  <link rel="manifest" href="manifest.json?v=1.0.0">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.9.2">
+  <link rel="stylesheet" href="styles.css?v=1.0.0">
 <script>
 (function () {
   const localHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -41,7 +41,7 @@
     </nav>
     <div class="side-bottom">
       <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-      <small>Versión 0.9.2 · KREOVA PWA</small>
+      <small>Versión 1.0.0 · KREOVA PWA</small>
     </div>
   </aside>
 
@@ -200,16 +200,41 @@
             <div class="timeline-ruler" id="voiceTimelineRuler"><span>Tiempo (s)</span></div>
             <div id="voiceTrackList" class="voice-track-list"><p class="helper">Añade archivos de audio para comenzar una mezcla multipista.</p></div>
           </div>
-          <p class="helper">Arrastra el bloque de audio horizontalmente para cambiar su inicio. Usa el desplazamiento horizontal para recorrer la línea de tiempo.</p>
+          <p class="helper">Arrastra los clips para moverlos. Ajusta el zoom y la precisión de movimiento, o escribe el tiempo exacto de inicio.</p>
+          <div class="timeline-precision" aria-label="Controles de precisión temporal">
+            <label>Zoom <output id="timelineZoomValue">60 px/s</output><input id="timelineZoom" type="range" min="30" max="180" step="10" value="60"></label>
+            <label class="snap-toggle"><input id="timelineSnap" type="checkbox" checked> Ajustar a la cuadrícula</label>
+            <label>Intervalo <select id="timelineSnapStep"><option value="1">1 segundo</option><option value="0.1" selected>0.1 segundos</option><option value="0.01">0.01 segundos</option></select></label>
+            <label>Inicio del clip seleccionado (s) <input id="clipStartExact" type="number" min="0" step="0.01" value="0" disabled></label>
+          </div>
+          <section class="master-audio" id="masterAudioPanel" aria-label="Procesamiento maestro de audio">
+            <div class="master-audio-head"><div><h3>Master Audio</h3><p>Control general, protección de picos y ecualización por pista</p></div><span class="master-status" id="masterLimiterStatus">Protección activa</span></div>
+            <div class="master-audio-grid">
+              <label class="master-volume-control">Volumen maestro <output id="masterVolumeValue">100%</output><input id="masterVolume" type="range" min="0" max="150" step="1" value="100"></label>
+              <label class="master-limiter-toggle"><input id="masterLimiter" type="checkbox" checked> Protección de picos (−1 dB)</label>
+              <div class="master-meter-wrap"><div class="master-meter-label"><span>Nivel de salida</span><output id="masterMeterValue">−∞ dBFS</output></div><div class="master-meter" role="meter" aria-label="Nivel de salida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="masterMeterFill"></span></div><small id="masterMeterHint">Medidor activo durante la reproducción</small></div>
+            </div>
+          </section>
           <section class="clip-automation" id="clipAutomation">
             <div class="clip-automation-title"><strong>Automatización del clip</strong><small id="clipAutomationName">Selecciona un clip en la línea de tiempo</small></div>
             <div class="clip-automation-grid">
               <label>Volumen <output id="clipGainValue">100%</output><input id="clipGain" type="range" min="0" max="200" value="100" disabled></label>
               <label>Fundido de entrada <output id="clipFadeInValue">0.0 s</output><input id="clipFadeIn" type="range" min="0" max="5" step="0.1" value="0" disabled></label>
               <label>Fundido de salida <output id="clipFadeOutValue">0.0 s</output><input id="clipFadeOut" type="range" min="0" max="5" step="0.1" value="0" disabled></label>
+              <label>Panorama estéreo <output id="clipPanValue">Centro</output><input id="clipPan" type="range" min="-100" max="100" step="1" value="0" disabled></label>
+            </div>
+            <div class="envelope-tools">
+              <strong>Envolvente de volumen</strong>
+              <span>En la forma de onda: toca para añadir puntos; arrástralos para cambiar el volumen. Mantén pulsado un punto para eliminarlo.</span>
+              <button type="button" class="secondary small" id="resetClipEnvelope" disabled>Restablecer curva</button>
+            </div>
+            <div class="envelope-tools">
+              <strong>Automatización panorámica</strong>
+              <span>En la línea cian del clip: toca para añadir puntos y arrástralos verticalmente para mover el sonido entre izquierda y derecha. Clic derecho sobre un punto para eliminarlo.</span>
+              <button type="button" class="secondary small" id="resetClipPanEnvelope" disabled>Restablecer panorama</button>
             </div>
           </section>
-          <p class="helper" id="voiceMixStatus" aria-live="polite">Cada pista tiene volumen, silencio y posición de inicio independientes.</p>
+          <p class="helper" id="voiceMixStatus" aria-live="polite">Cada pista tiene volumen, ecualizador paramétrico de cinco bandas y silencio. Cada clip también puede ubicarse en el campo estéreo y automatizar su movimiento de izquierda a derecha.</p>
         </section>
         <section class="panel">
           <div class="panel-head"><div><h2>Imagen de origen</h2><p>Selecciona una fotografía o ilustración</p></div></div>
@@ -260,6 +285,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=0.9.2"></script>
+<script src="audio-engine.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
 </body>
 </html>

@@ -136,3 +136,66 @@ input[type=range]{padding:0;accent-color:#39cce5}
 .clip-automation-grid label{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:.8rem;color:var(--muted,#9aa8bd)}
 .clip-automation-grid input{grid-column:1/-1;width:100%;min-width:0}
 .clip-automation-grid output{color:var(--text,#fff);font-variant-numeric:tabular-nums}
+
+/* KREOVA 0.9.4 — precision timeline controls */
+.timeline-precision{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(150px,1fr) minmax(150px,1fr) minmax(170px,1.2fr);gap:10px;align-items:end;margin:12px 0 16px;padding:12px;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:10px;background:rgba(12,25,45,.55)}
+.timeline-precision>label{display:grid;gap:6px;margin:0;font-size:.72rem;color:var(--muted,#9aa8bd)}
+.timeline-precision input,.timeline-precision select{width:100%;min-width:0}
+.timeline-precision .snap-toggle{display:flex;align-items:center;gap:8px;min-height:40px;color:var(--text,#e8eef8)}
+.timeline-precision .snap-toggle input{width:auto;accent-color:#39c5e5}
+@media(max-width:760px){.timeline-precision{grid-template-columns:1fr 1fr}.timeline-precision>label{min-width:0}}
+@media(max-width:420px){.timeline-precision{grid-template-columns:1fr}}
+
+/* KREOVA 0.9.4 — waveform and fade visualization per clip */
+.voice-timeline-clip{isolation:isolate;background:linear-gradient(100deg,rgba(21,147,204,.72),rgba(91,91,220,.68))}
+.clip-waveform{position:absolute;inset:3px 15px;width:calc(100% - 30px);height:30px;z-index:0;opacity:.9;pointer-events:none;overflow:visible}
+.clip-waveform polyline{fill:none;stroke:rgba(235,250,255,.95);stroke-width:.8;vector-effect:non-scaling-stroke}
+.clip-waveform .wave-mirror{opacity:.48}
+.clip-fade-overlay{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none}
+.fade-in-overlay{left:0;background:linear-gradient(90deg,rgba(7,15,30,.72),rgba(7,15,30,0))}
+.fade-out-overlay{right:0;background:linear-gradient(270deg,rgba(7,15,30,.72),rgba(7,15,30,0))}
+.clip-fade-label{position:absolute;top:1px;bottom:1px;z-index:1;display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:8px;font-weight:800;letter-spacing:.04em;pointer-events:none;text-shadow:0 1px 2px #06101f}
+.fade-in-label{left:0;background:linear-gradient(90deg,rgba(65,205,255,.3),transparent)}
+.fade-out-label{right:0;background:linear-gradient(270deg,rgba(190,160,255,.3),transparent)}
+.voice-timeline-clip .clip-name,.voice-timeline-clip .clip-split,.voice-timeline-clip .clip-trim-handle{z-index:3}
+
+/* KREOVA 0.9.5 — editable clip volume envelopes */
+.envelope-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#334155)}
+.envelope-tools span{flex:1 1 240px;color:var(--muted,#94a3b8);font-size:.82rem}
+.clip-envelope{position:absolute;inset:3px 15px;width:calc(100% - 30px);height:30px;z-index:3;overflow:visible;touch-action:none;cursor-crosshair}
+.clip-envelope polyline{fill:none;stroke:#ffd166;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.clip-envelope circle{fill:#ffd166;stroke:#172033;stroke-width:1;vector-effect:non-scaling-stroke;cursor:ew-resize;pointer-events:all}
+.clip-envelope circle:focus{stroke:#fff;stroke-width:2}
+.voice-timeline-clip{touch-action:pan-y}
+
+/* KREOVA 0.9.7 — panorama automation lane */
+.clip-pan-envelope{position:absolute;left:15px;right:15px;bottom:3px;width:calc(100% - 30px);height:22px;z-index:4;overflow:visible;touch-action:none;cursor:crosshair;opacity:.98}
+.clip-pan-envelope polyline{fill:none;stroke:#55d6ff;stroke-width:1.7;vector-effect:non-scaling-stroke;pointer-events:none}
+.clip-pan-envelope circle{fill:#55d6ff;stroke:#142338;stroke-width:1;vector-effect:non-scaling-stroke;cursor:ns-resize;pointer-events:all}
+.clip-pan-envelope .pan-center{stroke:rgba(255,255,255,.35);stroke-width:.7;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
+
+
+/* KREOVA 0.9.8 — Master Audio */
+.master-audio{margin:14px 0;padding:14px;border:1px solid rgba(67,190,224,.35);border-radius:12px;background:linear-gradient(120deg,rgba(12,35,58,.8),rgba(28,24,61,.55))}
+.master-audio-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.master-audio-head h3{margin:0;font-size:1rem}.master-audio-head p{margin:4px 0 0;color:var(--muted,#9aa8bd);font-size:.75rem}
+.master-status{font-size:.72rem;color:#8de5c2;border:1px solid rgba(91,220,170,.35);border-radius:99px;padding:5px 9px}
+.master-audio-grid{display:grid;grid-template-columns:minmax(160px,1fr) minmax(170px,1fr) minmax(220px,1.5fr);gap:14px;align-items:center}
+.master-volume-control{display:grid;grid-template-columns:1fr auto;gap:7px;font-size:.78rem;color:var(--muted,#9aa8bd)}
+.master-volume-control input{grid-column:1/-1;width:100%}.master-volume-control output,.master-meter-label output{font-variant-numeric:tabular-nums;color:var(--text,#fff)}
+.master-limiter-toggle{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--text,#e8eef8)}.master-limiter-toggle input{accent-color:#39c5e5}
+.master-meter-wrap{min-width:0}.master-meter-label{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;margin-bottom:7px}.master-meter{height:13px;border-radius:99px;background:rgba(2,8,18,.85);border:1px solid rgba(140,170,210,.25);overflow:hidden}.master-meter span{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#35c78a 0%,#b5d94b 72%,#f2a33b 88%,#e45c67 100%);transition:width .08s linear}.master-meter-wrap small{display:block;color:var(--muted,#9aa8bd);font-size:.66rem;margin-top:5px}
+@media(max-width:760px){.master-audio-grid{grid-template-columns:1fr 1fr}.master-meter-wrap{grid-column:1/-1}}
+@media(max-width:420px){.master-audio-grid{grid-template-columns:1fr}.master-meter-wrap{grid-column:auto}}
+
+
+/* KREOVA 0.9.9 — Ecualizador paramétrico por pista */
+.track-eq{border:1px solid var(--line,rgba(255,255,255,.14));border-radius:9px;background:rgba(9,18,33,.58);padding:8px 10px}
+.track-eq summary{cursor:pointer;color:var(--text,#e8eef8);font-size:.78rem;font-weight:650;min-height:28px;display:flex;align-items:center}
+.track-eq-grid{display:grid;grid-template-columns:repeat(5,minmax(105px,1fr));gap:9px;padding:10px 0 2px;align-items:end}
+.track-eq-grid label{display:grid;gap:5px;font-size:.68rem;color:var(--muted,#9aa8bd);min-width:0}
+.track-eq-grid input{width:100%;min-width:0;accent-color:#45c8e8}
+.track-eq-grid output{font-size:.7rem;color:var(--text,#e8eef8);font-variant-numeric:tabular-nums}
+.track-eq-grid button{grid-column:1/-1;justify-self:start}
+@media(max-width:760px){.track-eq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.track-eq-grid{grid-template-columns:1fr}}
