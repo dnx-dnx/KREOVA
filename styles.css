@@ -100,3 +100,29 @@ input[type=range]{padding:0;accent-color:#39cce5}
 .voice-track-controls input{width:100%;min-width:0}
 .voice-track button{padding:6px 9px}
 .voice-track.muted{opacity:.55}
+
+.timeline-wrap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:12px;background:rgba(5,12,24,.55);padding:8px;touch-action:pan-x pan-y}
+.timeline-ruler{height:28px;position:relative;min-width:100%;border-bottom:1px solid var(--line,rgba(255,255,255,.18));color:var(--muted,#9aa8bd);font-size:11px}
+.timeline-ruler span{position:absolute;left:4px;top:5px;z-index:2;background:rgba(5,12,24,.85);padding:1px 4px}
+.timeline-tick{position:absolute;top:4px;font-variant-numeric:tabular-nums}
+.voice-track-list{display:grid;gap:8px;padding-top:8px}
+.voice-track{min-width:100%;position:relative;display:grid;gap:6px;overflow:hidden}
+.voice-track-head{position:relative;z-index:2}
+.voice-track-controls{position:relative;z-index:2;max-width:360px}
+.voice-track-lane{height:48px;position:relative;border-radius:8px;background:repeating-linear-gradient(90deg,rgba(120,150,190,.08) 0,rgba(120,150,190,.08) 1px,transparent 1px,transparent 60px);border:1px solid rgba(120,150,190,.16);overflow:hidden}
+.voice-timeline-clip{position:absolute;top:5px;height:36px;min-width:18px;border:1px solid rgba(87,202,255,.9);border-radius:6px;background:linear-gradient(100deg,rgba(21,147,204,.85),rgba(91,91,220,.8));color:white;display:flex;align-items:center;padding:0 8px;font-size:11px;white-space:nowrap;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.voice-timeline-clip:active{cursor:grabbing}
+.timeline-playhead{position:absolute;top:0;bottom:0;width:2px;background:#ffcc55;z-index:5;pointer-events:none;display:none}
+.voice-track.muted .voice-timeline-clip{opacity:.35}
+
+.voice-timeline-clip{padding:0 17px;gap:4px;justify-content:space-between}
+.voice-timeline-clip .clip-name{overflow:hidden;text-overflow:ellipsis;pointer-events:none;flex:1}
+.clip-trim-handle{position:absolute;top:0;bottom:0;width:13px;background:rgba(255,255,255,.28);z-index:2;cursor:ew-resize;touch-action:none}
+.clip-trim-handle.left{left:0;border-radius:5px 0 0 5px}
+.clip-trim-handle.right{right:0;border-radius:0 5px 5px 0}
+.clip-split{border:0!important;background:rgba(5,15,35,.55)!important;color:#fff!important;min-width:24px!important;padding:1px 4px!important;font-size:12px!important;z-index:3}
+
+.voice-timeline-clip.selected{outline:2px solid #ffe08a;outline-offset:2px;box-shadow:0 0 0 3px rgba(255,210,90,.2)}
+.voice-timeline-clip.selected .clip-name{font-weight:700}
+#voiceMultitrackPanel .multitrack-toolbar{align-items:center}
+#voiceMultitrackPanel .multitrack-toolbar button{font-size:.78rem}

@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="KREOVA">
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
-  <link rel="manifest" href="manifest.json?v=0.8.7">
+  <link rel="manifest" href="manifest.json?v=0.9.0">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.8.7">
+  <link rel="stylesheet" href="styles.css?v=0.9.0">
 <script>
 (function () {
   const localHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -194,10 +194,14 @@
       <div class="enhance-grid">
         <section class="panel" id="voiceMultitrackPanel">
           <div class="panel-head"><div><h2>Estudio multipista</h2><p>Combina varias fuentes de audio en una mezcla.</p></div></div>
-          <div class="multitrack-toolbar"><button class="secondary" id="addVoiceTracks">＋ Añadir pistas</button><button class="primary" id="exportVoiceMix" disabled>Exportar mezcla WAV</button></div>
+          <div class="multitrack-toolbar"><button class="secondary" id="addVoiceTracks">＋ Añadir pistas</button><button class="secondary" id="timelineUndo" disabled>↶ Deshacer</button><button class="secondary" id="timelineRedo" disabled>↷ Rehacer</button><button class="secondary" id="timelineSelectAll" disabled>Seleccionar clips</button><button class="secondary" id="timelineClearSelection" disabled>Quitar selección</button><button class="secondary" id="timelineNudgeLeft" disabled>← Mover grupo</button><button class="secondary" id="timelineNudgeRight" disabled>Mover grupo →</button><button class="primary" id="playVoiceMix" disabled>▶ Reproducir mezcla</button><button class="secondary" id="stopVoiceMix" disabled>■ Detener</button><button class="secondary" id="exportVoiceMix" disabled>Exportar mezcla WAV</button></div>
           <input id="voiceTrackFiles" type="file" accept="audio/*" multiple hidden>
-          <div id="voiceTrackList" class="voice-track-list"><p class="helper">Añade dos o más archivos de audio para comenzar una mezcla multipista.</p></div>
-          <p class="helper" id="voiceMixStatus" aria-live="polite">Cada pista tiene volumen y silencio independientes.</p>
+          <div class="timeline-wrap" id="voiceTimelineWrap">
+            <div class="timeline-ruler" id="voiceTimelineRuler"><span>Tiempo (s)</span></div>
+            <div id="voiceTrackList" class="voice-track-list"><p class="helper">Añade archivos de audio para comenzar una mezcla multipista.</p></div>
+          </div>
+          <p class="helper">Arrastra el bloque de audio horizontalmente para cambiar su inicio. Usa el desplazamiento horizontal para recorrer la línea de tiempo.</p>
+          <p class="helper" id="voiceMixStatus" aria-live="polite">Cada pista tiene volumen, silencio y posición de inicio independientes.</p>
         </section>
         <section class="panel">
           <div class="panel-head"><div><h2>Imagen de origen</h2><p>Selecciona una fotografía o ilustración</p></div></div>
@@ -248,6 +252,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=0.8.7"></script>
+<script src="app.js?v=0.9.0"></script>
 </body>
 </html>
