@@ -487,7 +487,7 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=0.8.2",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
+ navigator.serviceWorker.register("./sw.js?v=0.8.7",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
 }
 const installButton=$("installApp");
 let installPrompt=null;
