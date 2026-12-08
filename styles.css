@@ -213,7 +213,7 @@ input[type=range]{padding:0;accent-color:#39cce5}
 @media(max-width:480px){.track-effects-grid{grid-template-columns:1fr}.fx-extra{grid-column:auto}}
 
 
-/* KREOVA 1.4.1 — Project Manager & Session Persistence */
+/* KREOVA 1.5.0 — Project Manager & Session Persistence */
 .feature-hub{margin-top:18px;border-color:rgba(67,217,238,.28)}
 .feature-category{padding:13px 0;border-top:1px solid var(--line)}
 .feature-category h3{font-size:12px;color:#b9c9df;margin:0 0 10px}
@@ -229,7 +229,7 @@ input[type=range]{padding:0;accent-color:#39cce5}
 @media(max-width:650px){.feature-launch-grid,.studio-launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.feature-launch{min-height:48px;padding:10px;font-size:11px}.feature-hub .panel-head{align-items:flex-start}}
 @media(max-width:380px){.feature-launch-grid,.studio-launch-grid{grid-template-columns:1fr}}
 
-/* KREOVA 1.4.1 — Project Manager */
+/* KREOVA 1.5.0 — Project Manager */
 .project-manager-panel{margin:0 0 16px;background:linear-gradient(145deg,#121e31,#101827)}
 .save-state{font-size:10px;color:#75dfb3;border:1px solid #2b6a5a;background:#12332e;padding:6px 9px;border-radius:20px;white-space:nowrap}
 .save-state.error{color:#ffb0a5;border-color:#80433d;background:#351b20}
@@ -249,12 +249,12 @@ input[type=range]{padding:0;accent-color:#39cce5}
 @media(max-width:720px){.project-manager-actions button{flex:1}.project-manager-panel .panel-head{align-items:flex-start;flex-direction:column}.studio-session-bar{align-items:stretch}.studio-session-bar span:nth-child(2){width:100%;order:3}.studio-session-bar button{flex:1}}
 
 
-/* KREOVA 1.4.1 — responsive diagnostics and accessible module cards */
+/* KREOVA 1.5.0 — responsive diagnostics and accessible module cards */
 .module-card[role="button"]{cursor:pointer}.module-card[role="button"]:focus-visible,.feature-launch:focus-visible,.nav-item:focus-visible{outline:2px solid var(--accent,#5ee7f5);outline-offset:3px}
 .system-diagnostics{margin-top:22px}.diagnostic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.diagnostic-item{border:1px solid var(--line,rgba(255,255,255,.1));border-radius:12px;padding:12px;background:rgba(255,255,255,.025);min-width:0}.diagnostic-item strong{display:block;font-size:13px}.diagnostic-item small{display:block;color:var(--muted,#9aa5b8);font-size:11px;margin-top:5px;overflow-wrap:anywhere}.diagnostic-item[data-state="ok"] strong{color:#70d6a0}.diagnostic-item[data-state="warn"] strong{color:#f0c36b}.diagnostic-item[data-state="bad"] strong{color:#ff8585}
 @media(max-width:680px){.diagnostic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.system-diagnostics .panel-head{align-items:flex-start;gap:10px}.system-diagnostics .panel-head button{flex-shrink:0}}
 
-/* KREOVA 1.4.1 — Organized single-page home and collapsible tool directory */
+/* KREOVA 1.5.0 — Organized single-page home and collapsible tool directory */
 .home-section-heading{margin:28px 0 12px}
 .home-module-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .home-module-grid .module-card{min-height:154px;padding:16px}
@@ -290,3 +290,62 @@ input[type=range]{padding:0;accent-color:#39cce5}
 @media(max-width:950px){.home-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.feature-category .feature-launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.home-module-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.home-module-grid .module-card{min-height:164px;padding:13px}.feature-hub{padding:15px}.feature-hub>.panel-head{align-items:flex-start}.feature-category>summary{min-height:72px;gap:9px}.feature-category-icon{width:34px;height:34px}.feature-category-copy strong{font-size:13px}.feature-category-copy small{font-size:10px}.feature-category-count{font-size:9px;padding:4px 7px}.feature-category .feature-launch-grid{padding:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))}.feature-category .feature-launch{font-size:10px;min-height:46px}.system-diagnostics-accordion>summary{padding:14px}.system-diagnostics-accordion>summary small{max-width:220px}}
 @media(max-width:390px){.home-module-grid{grid-template-columns:1fr}.home-module-grid .module-card{min-height:140px}.feature-category-count{display:none}.feature-category .feature-launch-grid{grid-template-columns:1fr}}
+
+
+/* KREOVA 1.5.0 — Internal workspace navigation and grouped tool panels */
+.workspace-subnav{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;margin:-2px 0 16px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.workspace-subnav-button{flex:0 0 auto;border:1px solid #30435e;background:#111d30;color:#cbd8eb;border-radius:999px;padding:9px 14px;font-size:11px;min-height:38px;cursor:pointer}
+.workspace-subnav-button:hover,.workspace-subnav-button:focus-visible{border-color:var(--cyan);color:#fff;outline:none}
+.workspace-accordion{border:1px solid #293951;border-radius:14px;background:linear-gradient(145deg,rgba(19,30,48,.96),rgba(13,21,35,.96));margin:0 0 13px;overflow:hidden;min-width:0}
+.workspace-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;min-height:66px;cursor:pointer;user-select:none}
+.workspace-accordion>summary::-webkit-details-marker{display:none}
+.workspace-accordion-copy{display:grid;gap:4px;min-width:0}
+.workspace-accordion-copy strong{font-size:14px;color:#e7efff;font-weight:650}
+.workspace-accordion-copy small{font-size:11px;color:#91a3bd;line-height:1.45}
+.workspace-accordion-marker{display:grid;place-items:center;width:30px;height:30px;flex:0 0 auto;border:1px solid #344963;border-radius:9px;color:var(--cyan);font-size:18px}
+.workspace-accordion[open]>summary{border-bottom:1px solid #293951;background:rgba(25,43,67,.42)}
+.workspace-accordion[open]>summary .workspace-accordion-marker{background:#153247}
+.workspace-accordion[open]>summary .workspace-accordion-marker:before{content:'−'}
+.workspace-accordion[open]>summary .workspace-accordion-marker{font-size:0}
+.workspace-accordion[open]>summary .workspace-accordion-marker:before{font-size:18px}
+.workspace-accordion>section.panel,.workspace-accordion>.panel{margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;padding:16px}
+.workspace-accordion>.panel .panel-head{margin-bottom:14px}
+#voiceView .voice-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#voiceView .voice-layout>.workspace-accordion{width:100%}
+#convertView .convert-layout,#enhanceView .enhance-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#convertView .convert-layout>.workspace-accordion,#enhanceView .enhance-grid>.workspace-accordion{width:100%}
+#studioView #voiceMultitrackPanel{padding:16px}
+#studioView .workspace-accordion{margin-top:14px}
+#studioView .timeline-wrap{max-height:58vh;overflow:auto;overscroll-behavior:contain}
+#studioView .multitrack-toolbar{position:sticky;top:0;z-index:3;background:#101a2a;padding:8px;border:1px solid #293951;border-radius:10px}
+#enhanceView .enhance-diagnostic{margin-top:0}
+@media(max-width:650px){
+ .workspace-subnav{margin-bottom:12px;padding-bottom:10px}
+ .workspace-subnav-button{padding:8px 12px;font-size:10px}
+ .workspace-accordion{border-radius:12px;margin-bottom:10px}
+ .workspace-accordion>summary{min-height:62px;padding:13px}
+ .workspace-accordion-copy strong{font-size:13px}
+ .workspace-accordion-copy small{font-size:10px}
+ .workspace-accordion>section.panel,.workspace-accordion>.panel{padding:12px}
+ #studioView #voiceMultitrackPanel{padding:11px}
+ #studioView .multitrack-toolbar{position:static}
+}
+
+/* KREOVA 1.6.0 — panel view controls */
+.workspace-view-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px;padding:9px 11px;border:1px solid #263a53;border-radius:11px;background:rgba(13,22,37,.72)}
+.workspace-view-tools>span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#8fa4bf;margin-right:auto}
+.workspace-view-tools button{min-height:34px;padding:7px 10px}
+.workspace-view-tools [data-view-reset]{font-size:10px}
+@media(max-width:520px){.workspace-view-tools{gap:6px;padding:8px}.workspace-view-tools>span{width:100%;margin:0 0 2px}.workspace-view-tools button{flex:1;font-size:10px;padding:7px 6px}}
+
+/* KREOVA 1.6.0 — user preferences */
+:root{font-size:calc(15px * var(--user-scale,1))}
+:root[data-accent="blue"]{--cyan:#63a4ff;--blue:#3978e8;--violet:#789cff}
+:root[data-accent="violet"]{--cyan:#bd9aff;--blue:#8463df;--violet:#c084fc}
+:root[data-accent="green"]{--cyan:#5ee0ad;--blue:#269b78;--violet:#78d6a9}
+:root[data-accent="orange"]{--cyan:#ffb36b;--blue:#e27b36;--violet:#f59e70}
+:root[data-density="compact"] .panel{padding:13px}:root[data-density="compact"] .view{padding-top:24px}:root[data-density="compact"] .workspace-accordion>summary{padding:11px 13px}:root[data-density="compact"] .nav-item{padding:9px 10px}
+:root[data-theme="light"]{--bg:#eef2f8;--panel:#fff;--line:#d4ddeb;--text:#17243a;--muted:#5f6f86;color-scheme:light}
+:root[data-theme="light"] body{background:var(--bg);color:var(--text)}:root[data-theme="light"] .sidebar{background:#fff;border-color:var(--line)}:root[data-theme="light"] .nav-item{color:#52627a}:root[data-theme="light"] .nav-item:hover,:root[data-theme="light"] .nav-item.active{background:#e8effa;color:#17243a}:root[data-theme="light"] .topbar{border-color:var(--line)}:root[data-theme="light"] .breadcrumb b{color:#17243a}:root[data-theme="light"] .panel,:root[data-theme="light"] .module-card,:root[data-theme="light"] .project-card{background:#fff;border-color:var(--line);color:#17243a}:root[data-theme="light"] .hero{background:radial-gradient(ellipse at 78% 50%,#dce9ff 0,#edf3ff 42%,#fff 78%)}:root[data-theme="light"] .hero p,:root[data-theme="light"] .page-heading p,:root[data-theme="light"] .panel-head p{color:#596b84}:root[data-theme="light"] .secondary{background:#f2f5fa;color:#24344c;border-color:#cbd6e5}:root[data-theme="light"] input,:root[data-theme="light"] select{background:#fff;color:#17243a;border-color:#cbd6e5}:root[data-theme="light"] .privacy{color:#596b84}:root[data-theme="light"] .project-preview{background:#e7eef9}
+:root.reduce-motion *,:root.reduce-motion *::before,:root.reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+.preferences-dialog{width:min(620px,calc(100% - 24px));max-height:min(88vh,820px);overflow:auto}.preferences-dialog .dialog-head p{margin:0}.preferences-content{display:grid;gap:14px}.preference-group{border:1px solid var(--line);border-radius:11px;padding:14px;background:color-mix(in srgb,var(--panel) 92%,transparent)}.preference-group h3{margin:0 0 8px;font-size:14px}.preference-group label{margin-top:10px}.preference-group .helper{font-size:11px;color:var(--muted)}.preference-check{display:flex;align-items:center;gap:9px}.preference-check input{width:auto}.preference-actions{display:flex;gap:9px;flex-wrap:wrap}.preferences-dialog .dialog-actions{position:sticky;bottom:-25px;background:var(--panel);padding:12px 0 0}.side-bottom #openPreferences{margin:0 0 10px;padding:9px 10px}

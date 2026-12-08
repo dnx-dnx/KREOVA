@@ -11,10 +11,10 @@
 <meta content="KREOVA" name="apple-mobile-web-app-title"/>
 <meta content="KREOVA — Open Creative Ecosystem" name="description"/>
 <title>KREOVA — Open Creative Ecosystem</title>
-<link href="manifest.json?v=1.4.1" rel="manifest"/>
+<link href="manifest.json?v=1.6.0" rel="manifest"/>
 <link href="icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
 <link href="icon-192.png" rel="apple-touch-icon"/>
-<link href="styles.css?v=1.4.1" rel="stylesheet"/>
+<link href="styles.css?v=1.6.0" rel="stylesheet"/>
 <script>
 (function () {
   const localHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -42,7 +42,7 @@
 </nav>
 <div class="side-bottom">
 <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-<small>Versión 1.4.1 · KREOVA PWA</small>
+<button class="nav-item" id="openPreferences" type="button">⚙ <span>Preferencias</span></button><small>Versión 1.6.0 · KREOVA PWA</small>
 </div>
 </aside>
 <main class="main">
@@ -74,7 +74,7 @@
 <article class="module-card studio" data-open-view="studio" role="button" tabindex="0"><div class="module-icon">✧</div><div class="module-meta">PRODUCCIÓN DE AUDIO</div><h3>KREOVA Studio</h3><p>Mezcla pistas, automatiza volumen y aplica efectos.</p><span class="coming">Disponible</span></article>
 <article class="module-card convert" data-open-view="convert" role="button" tabindex="0"><div class="module-icon">⇄</div><div class="module-meta">CONVERSIÓN</div><h3>KREOVA Convert</h3><p>Cambia dimensiones, formato y calidad de imágenes.</p><span class="coming">Disponible</span></article>
 <article class="module-card enhance" data-open-view="enhance" role="button" tabindex="0"><div class="module-icon">✧</div><div class="module-meta">MEJORA VISUAL</div><h3>KREOVA Enhance</h3><p>Mejora imágenes con herramientas locales.</p><span class="coming">Disponible · IA local</span></article>
-<article class="module-card edit module-disabled" aria-disabled="true"><div class="module-icon">▣</div><div class="module-meta">EDICIÓN DE VIDEO</div><h3>KREOVA Edit</h3><p>Edición de clips, títulos y composición de vídeo.</p><span class="coming">En desarrollo</span></article>
+<article aria-disabled="true" class="module-card edit module-disabled"><div class="module-icon">▣</div><div class="module-meta">EDICIÓN DE VIDEO</div><h3>KREOVA Edit</h3><p>Edición de clips, títulos y composición de vídeo.</p><span class="coming">En desarrollo</span></article>
 </div>
 <section aria-labelledby="featureHubTitle" class="panel feature-hub"><div class="panel-head"><div><div class="eyebrow">CENTRO DE CONTROL</div><h2 id="featureHubTitle">Herramientas y complementos</h2><p>Selecciona una categoría para desplegar sus herramientas. Los botones abren el panel de trabajo correspondiente.</p></div><span class="feature-count">4 categorías</span></div>
 <details class="feature-category"><summary><span class="feature-category-icon">▤</span><span class="feature-category-copy"><strong>Proyectos</strong><small>Crear, importar, administrar y respaldar sesiones</small></span><span class="feature-category-count">5 herramientas</span></summary><div class="feature-launch-grid">
@@ -90,7 +90,7 @@
 <button class="secondary feature-launch" data-feature-action="imageInput" data-feature-view="convert">KREOVA Convert · Abrir imagen</button><button class="secondary feature-launch" data-feature-action="pickEnhanceFile" data-feature-view="enhance">KREOVA Enhance · Abrir imagen</button><button class="secondary feature-launch" data-feature-target="enhanceDiagnostic" data-feature-view="enhance">Diagnóstico de Enhance</button>
 </div></details></section>
 <details class="system-diagnostics-accordion"><summary><span><span class="eyebrow">ESTADO DEL ECOSISTEMA</span><strong>Diagnóstico de KREOVA</strong><small>Revisar capacidades del navegador, almacenamiento y motores locales.</small></span><span class="diagnostic-summary-action">Ver diagnóstico</span></summary>
-<section class="panel system-diagnostics" aria-labelledby="systemDiagnosticsTitle"><div class="panel-head"><div><h2 id="systemDiagnosticsTitle">Estado técnico</h2><p>Comprobación local del entorno de ejecución.</p></div><button class="secondary small" id="refreshSystemDiagnostics" type="button">Actualizar diagnóstico</button></div><div class="diagnostic-grid" id="systemDiagnosticGrid" aria-live="polite"><div class="diagnostic-item"><strong>Comprobando…</strong><small>Preparando diagnóstico local</small></div></div><p class="helper" id="systemDiagnosticSummary">El diagnóstico no envía archivos ni datos personales.</p></section>
+<section aria-labelledby="systemDiagnosticsTitle" class="panel system-diagnostics"><div class="panel-head"><div><h2 id="systemDiagnosticsTitle">Estado técnico</h2><p>Comprobación local del entorno de ejecución.</p></div><button class="secondary small" id="refreshSystemDiagnostics" type="button">Actualizar diagnóstico</button></div><div aria-live="polite" class="diagnostic-grid" id="systemDiagnosticGrid"><div class="diagnostic-item"><strong>Comprobando…</strong><small>Preparando diagnóstico local</small></div></div><p class="helper" id="systemDiagnosticSummary">El diagnóstico no envía archivos ni datos personales.</p></section>
 </details>
 <div class="lower-grid">
 <section class="panel">
@@ -111,7 +111,7 @@
 <div class="heading-actions"><button class="secondary" id="importProject">↑ Importar</button><button class="primary" id="newProjectPage">＋ Nuevo proyecto</button><input accept=".kreova,.json,application/json" hidden="" id="importFile" type="file"/></div>
 </div>
 <div class="project-toolbar"><input aria-label="Buscar proyecto" id="projectSearch" placeholder="Buscar proyecto..." type="search"/><span id="projectCount">0 proyectos</span></div>
-<section class="panel project-manager-panel" aria-label="Administrador de proyectos"><div class="panel-head"><div><div class="eyebrow">PROJECT MANAGER</div><h2>Sesión de KREOVA Studio</h2><p>Guardado automático local, recuperación y copias portátiles.</p></div><span class="save-state" id="studioSaveState">Preparando almacenamiento…</span></div><div class="project-manager-actions"><button class="primary" id="saveStudioNow">Guardar sesión ahora</button><button class="secondary" id="exportStudioBackup">Exportar sesión completa</button><button class="secondary" id="openStudioFromProjects">Abrir en Studio</button></div><div class="storage-meter" id="storageMeter"><div><span>Almacenamiento de este sitio</span><strong id="storageUsage">Calculando…</strong></div><progress id="storageProgress" max="100" value="0"></progress><small id="storageHint">Los proyectos se guardan en este dispositivo. Exporta copias para trasladarlos a otro.</small></div></section>
+<section aria-label="Administrador de proyectos" class="panel project-manager-panel"><div class="panel-head"><div><div class="eyebrow">PROJECT MANAGER</div><h2>Sesión de KREOVA Studio</h2><p>Guardado automático local, recuperación y copias portátiles.</p></div><span class="save-state" id="studioSaveState">Preparando almacenamiento…</span></div><div class="project-manager-actions"><button class="primary" id="saveStudioNow">Guardar sesión ahora</button><button class="secondary" id="exportStudioBackup">Exportar sesión completa</button><button class="secondary" id="openStudioFromProjects">Abrir en Studio</button></div><div class="storage-meter" id="storageMeter"><div><span>Almacenamiento de este sitio</span><strong id="storageUsage">Calculando…</strong></div><progress id="storageProgress" max="100" value="0"></progress><small id="storageHint">Los proyectos se guardan en este dispositivo. Exporta copias para trasladarlos a otro.</small></div></section>
 <div class="projects-grid" id="allProjectList"></div>
 <section class="panel workspace hidden" id="workspace">
 <div class="panel-head"><div><div class="eyebrow">ESPACIO DE PROYECTO</div><h2 id="workspaceTitle">Proyecto</h2><p id="workspaceInfo">Recursos guardados localmente</p></div><button class="text-button" id="closeWorkspace">← Volver a proyectos</button></div>
@@ -120,16 +120,17 @@
 </section>
 </section>
 <section class="view hidden" id="voiceView">
-<div class="page-heading"><div><div class="eyebrow">AUDIO Y PRODUCCIÓN DE VOZ</div><h1>KREOVA Voice</h1><p>Graba, importa, recorta y exporta audio directamente en tu dispositivo.</p></div><span class="project-tag">Módulo 0.5 · Editor de voz</span></div>
+<div class="page-heading"><div><div class="eyebrow">AUDIO Y PRODUCCIÓN DE VOZ</div><h1>KREOVA Voice</h1><p>Graba, importa, recorta y exporta audio directamente en tu dispositivo.</p></div><span class="project-tag">Módulo 0.5 · Editor de voz</span></div><nav aria-label="Navegación rápida del módulo" class="workspace-subnav"><button class="workspace-subnav-button" data-workspace-target="voiceView" type="button">Grabación</button><button class="workspace-subnav-button" data-workspace-target="voiceWaveEditor" type="button">Edición</button></nav>
+<div class="workspace-view-tools" role="group" aria-label="Controles de vista"><span>Organizar paneles</span><button class="secondary small" type="button" data-view-expand>Mostrar todo</button><button class="secondary small" type="button" data-view-collapse>Ocultar todo</button><button class="text-button small" type="button" data-view-reset>Restablecer</button></div>
 <div class="voice-layout">
-<section class="panel">
+<details class="workspace-accordion" open=""><summary><span class="workspace-accordion-copy"><strong>Grabación e importación</strong><small>Captura desde el micrófono o carga un archivo de audio.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel">
 <div class="panel-head"><div><h2>Grabación</h2><p>Utiliza el micrófono de tu dispositivo</p></div><span class="voice-status" id="voiceRecordStatus">En espera</span></div>
 <div class="record-console"><div class="record-light" id="recordLight"></div><strong id="recordTimer">00:00</strong><small id="recordHint">La grabación se procesa localmente</small></div>
 <div class="voice-actions"><button class="primary" id="startRecording">● Grabar</button><button class="secondary" disabled="" id="stopRecording">■ Detener</button><button class="secondary" id="importAudio">↑ Importar audio</button><input accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden="" id="voiceFileInput" type="file"/></div>
 <p class="helper">La grabación requiere permiso de micrófono y una conexión segura (HTTPS o localhost). La compatibilidad de formatos depende del navegador.</p>
 <div aria-live="polite" class="convert-status" id="voiceStatus"></div>
-</section>
-<section class="panel">
+</section></details>
+<details class="workspace-accordion" open=""><summary><span class="workspace-accordion-copy"><strong>Edición y exportación</strong><small>Forma de onda, selección, recorte, volumen, fundidos y salida WAV.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel">
 <div class="panel-head"><div><h2>Archivo de audio</h2><p id="voiceFileMeta">Ningún audio seleccionado</p></div></div>
 <div class="voice-wave-placeholder" id="voiceEmpty">◖<span>Importa un audio o realiza una grabación</span></div>
 <audio class="voice-player hidden" controls="" id="voicePlayer"></audio>
@@ -159,17 +160,18 @@
 <div class="voice-selection" id="voiceSelection">Selecciona un archivo para habilitar la edición.</div>
 </div>
 <div class="voice-actions"><button class="primary" disabled="" id="exportVoice">↓ Exportar WAV</button><button class="secondary" disabled="" id="saveVoiceProject">Guardar en proyecto</button></div>
-</section>
+</section></details>
 </div>
-<section class="panel voice-info-panel"><div class="panel-head"><div><h2>Herramientas de edición</h2><p>Controles disponibles en esta versión</p></div></div><div class="voice-feature-grid"><div><b>01</b><strong>Grabación</strong><small>Captura desde el micrófono.</small></div><div><b>02</b><strong>Importación</strong><small>Archivos de audio del dispositivo.</small></div><div><b>03</b><strong>Edición mejorada</strong><small>Recorte preciso, volumen, fundidos y normalización automática.</small></div><div><b>04</b><strong>Exportación</strong><small>Salida WAV procesada localmente.</small></div></div></section>
+<details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Guía de herramientas</strong><small>Resumen de las operaciones disponibles en KREOVA Voice.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel voice-info-panel"><div class="panel-head"><div><h2>Herramientas de edición</h2><p>Controles disponibles en esta versión</p></div></div><div class="voice-feature-grid"><div><b>01</b><strong>Grabación</strong><small>Captura desde el micrófono.</small></div><div><b>02</b><strong>Importación</strong><small>Archivos de audio del dispositivo.</small></div><div><b>03</b><strong>Edición mejorada</strong><small>Recorte preciso, volumen, fundidos y normalización automática.</small></div><div><b>04</b><strong>Exportación</strong><small>Salida WAV procesada localmente.</small></div></div></section></details>
 </section>
 <section class="view hidden" id="convertView">
 <div class="page-heading">
 <div><div class="eyebrow">HERRAMIENTAS MULTIMEDIA</div><h1>KREOVA Convert</h1><p>Convierte imágenes directamente en tu navegador. Tus archivos no se envían a ningún servidor.</p></div>
 <span class="project-tag">Módulo 0.1 · Imágenes</span>
-</div>
+</div><nav aria-label="Navegación rápida del módulo" class="workspace-subnav"><button class="workspace-subnav-button" data-workspace-target="imageDrop" type="button">Origen</button><button class="workspace-subnav-button" data-workspace-target="outputFormat" type="button">Salida</button></nav>
+<div class="workspace-view-tools" role="group" aria-label="Controles de vista"><span>Organizar paneles</span><button class="secondary small" type="button" data-view-expand>Mostrar todo</button><button class="secondary small" type="button" data-view-collapse>Ocultar todo</button><button class="text-button small" type="button" data-view-reset>Restablecer</button></div>
 <div class="convert-layout">
-<section class="panel convert-panel">
+<details class="workspace-accordion" open=""><summary><span class="workspace-accordion-copy"><strong>Imagen de origen</strong><small>Selecciona o arrastra la imagen que deseas convertir.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel convert-panel">
 <div class="panel-head"><div><h2>Imagen de origen</h2><p>Selecciona una imagen desde tu dispositivo</p></div></div>
 <label class="dropzone" for="imageInput" id="imageDrop">
 <span class="drop-icon">⇧</span><strong>Seleccionar o arrastrar una imagen</strong><small>JPG, PNG, WebP, GIF estático, BMP y formatos que admita tu navegador</small>
@@ -177,8 +179,8 @@
 </label>
 <div class="file-info hidden" id="imageSourceInfo"></div>
 <div class="image-preview-wrap hidden" id="imagePreviewWrap"><img alt="Vista previa de imagen" id="imagePreview"/></div>
-</section>
-<section class="panel convert-panel">
+</section></details>
+<details class="workspace-accordion" open=""><summary><span class="workspace-accordion-copy"><strong>Formato y dimensiones</strong><small>Configura formato, tamaño, proporción y calidad.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel convert-panel">
 <div class="panel-head"><div><h2>Configuración de salida</h2><p>Define el formato y las dimensiones</p></div></div>
 <label for="outputFormat">Formato de salida</label>
 <select id="outputFormat"><option value="image/png">PNG</option><option value="image/jpeg">JPG / JPEG</option><option value="image/webp">WebP</option></select>
@@ -192,14 +194,15 @@
 <button class="primary convert-button" disabled="" id="convertImage">Convertir imagen</button>
 <p class="helper">La calidad solo afecta a JPG y WebP. PNG conserva compresión sin pérdida.</p>
 <div aria-live="polite" class="convert-status" id="convertStatus"></div>
-</section>
+</section></details>
 </div>
 <section class="panel result-panel hidden" id="imageResult">
 <div class="panel-head"><div><h2>Resultado</h2><p id="resultInfo">Conversión completada</p></div><badge color="success">Listo</badge></div>
 <div class="result-row"><img alt="Imagen convertida" id="resultPreview"/><div class="result-actions"><strong id="resultName">imagen-convertida.png</strong><small id="resultMeta"></small><button class="primary" id="downloadConverted">↓ Descargar imagen</button></div></div>
 </section>
 </section>
-<section class="view hidden" id="studioView"><div class="page-heading"><div><div class="eyebrow">PRODUCCIÓN Y MEZCLA DE AUDIO</div><h1>KREOVA Studio</h1><p>Estudio multipista, mezcla, automatización y complementos de audio.</p></div><span class="project-tag">Audio Engine · 1.4.1</span></div><section class="panel studio-function-panel"><div class="panel-head"><div><h2>Funciones y complementos</h2><p>Accesos directos a todas las herramientas disponibles del estudio.</p></div></div><div class="feature-launch-grid studio-launch-grid">
+<section class="view hidden" id="studioView"><div class="page-heading"><div><div class="eyebrow">PRODUCCIÓN Y MEZCLA DE AUDIO</div><h1>KREOVA Studio</h1><p>Estudio multipista, mezcla, automatización y complementos de audio.</p></div><span class="project-tag">Audio Engine · 1.6.0</span></div><nav aria-label="Navegación rápida del módulo" class="workspace-subnav"><button class="workspace-subnav-button" data-workspace-target="voiceTimelineWrap" type="button">Línea de tiempo</button><button class="workspace-subnav-button" data-workspace-target="clipAutomation" type="button">Automatización</button><button class="workspace-subnav-button" data-workspace-target="masterAudioPanel" type="button">Master</button></nav>
+<div class="workspace-view-tools" role="group" aria-label="Controles de vista"><span>Organizar paneles</span><button class="secondary small" type="button" data-view-expand>Mostrar todo</button><button class="secondary small" type="button" data-view-collapse>Ocultar todo</button><button class="text-button small" type="button" data-view-reset>Restablecer</button></div><details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Accesos rápidos</strong><small>Atajos para las herramientas y complementos del estudio.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel studio-function-panel"><div class="panel-head"><div><h2>Funciones y complementos</h2><p>Accesos directos a todas las herramientas disponibles del estudio.</p></div></div><div class="feature-launch-grid studio-launch-grid">
 <button class="secondary feature-launch" data-feature-action="addVoiceTracks" data-feature-view="studio">＋ Añadir pistas</button>
 <button class="secondary feature-launch" data-feature-action="focusTimeline" data-feature-view="studio">Línea de tiempo</button>
 <button class="secondary feature-launch" data-feature-action="openMasterPanel" data-feature-view="studio">Master Audio</button>
@@ -212,7 +215,7 @@
 <button class="secondary feature-launch" data-feature-action="playVoiceMix" data-feature-view="studio">Reproducir mezcla</button>
 <button class="secondary feature-launch" data-feature-action="stopVoiceMix" data-feature-view="studio">Detener mezcla</button>
 <button class="primary feature-launch" data-feature-action="exportVoiceMix" data-feature-view="studio">Exportar mezcla WAV</button>
-</div></section><section class="panel" id="voiceMultitrackPanel">
+</div></section></details><section class="panel" id="voiceMultitrackPanel">
 <div class="panel-head"><div><h2>Estudio multipista</h2><p>Combina varias fuentes de audio en una mezcla.</p></div></div>
 <div class="studio-session-bar"><span id="studioSessionLabel">Sesión local</span><span id="studioAutosaveLabel">Guardado automático activo</span><button class="secondary small" id="studioSaveButton" type="button">Guardar sesión</button><button class="secondary small" id="studioProjectsButton" type="button">Mis proyectos</button></div><div class="multitrack-toolbar"><button class="secondary" id="addVoiceTracks">＋ Añadir pistas</button><button class="secondary" disabled="" id="timelineUndo">↶ Deshacer</button><button class="secondary" disabled="" id="timelineRedo">↷ Rehacer</button><button class="secondary" disabled="" id="timelineSelectAll">Seleccionar clips</button><button class="secondary" disabled="" id="timelineClearSelection">Quitar selección</button><button class="secondary" disabled="" id="timelineNudgeLeft">← Mover grupo</button><button class="secondary" disabled="" id="timelineNudgeRight">Mover grupo →</button><button class="primary" disabled="" id="playVoiceMix">▶ Reproducir mezcla</button><button class="secondary" disabled="" id="stopVoiceMix">■ Detener</button><button class="secondary" disabled="" id="exportVoiceMix">Exportar mezcla WAV</button><button class="secondary" id="showAllTrackPanels" type="button">Abrir todos los paneles</button><button class="secondary" id="hideAllTrackPanels" type="button">Cerrar paneles</button></div>
 <input accept="audio/*" hidden="" id="voiceTrackFiles" multiple="" type="file"/>
@@ -221,21 +224,21 @@
 <div class="voice-track-list" id="voiceTrackList"><p class="helper">Añade archivos de audio para comenzar una mezcla multipista.</p></div>
 </div>
 <p class="helper">Arrastra los clips para moverlos. Ajusta el zoom y la precisión de movimiento, o escribe el tiempo exacto de inicio.</p>
-<div aria-label="Controles de precisión temporal" class="timeline-precision" id="timelinePrecision">
+<details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Precisión y cuadrícula</strong><small>Zoom, ajuste a cuadrícula e inicio exacto de clips.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><div aria-label="Controles de precisión temporal" class="timeline-precision" id="timelinePrecision">
 <label>Zoom <output id="timelineZoomValue">60 px/s</output><input id="timelineZoom" max="180" min="30" step="10" type="range" value="60"/></label>
 <label class="snap-toggle"><input checked="" id="timelineSnap" type="checkbox"/> Ajustar a la cuadrícula</label>
 <label>Intervalo <select id="timelineSnapStep"><option value="1">1 segundo</option><option selected="" value="0.1">0.1 segundos</option><option value="0.01">0.01 segundos</option></select></label>
 <label>Inicio del clip seleccionado (s) <input disabled="" id="clipStartExact" min="0" step="0.01" type="number" value="0"/></label>
-</div>
-<section aria-label="Procesamiento maestro de audio" class="master-audio" id="masterAudioPanel">
+</div></details>
+<details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Master Audio</strong><small>Volumen general, protección de picos y medidor de salida.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section aria-label="Procesamiento maestro de audio" class="master-audio" id="masterAudioPanel">
 <div class="master-audio-head"><div><h3>Master Audio</h3><p>Control general, protección de picos y ecualización por pista</p></div><span class="master-status" id="masterLimiterStatus">Protección activa</span></div>
 <div class="master-audio-grid">
 <label class="master-volume-control">Volumen maestro <output id="masterVolumeValue">100%</output><input id="masterVolume" max="150" min="0" step="1" type="range" value="100"/></label>
 <label class="master-limiter-toggle"><input checked="" id="masterLimiter" type="checkbox"/> Protección de picos (−1 dB)</label>
 <div class="master-meter-wrap"><div class="master-meter-label"><span>Nivel de salida</span><output id="masterMeterValue">−∞ dBFS</output></div><div aria-label="Nivel de salida" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0" class="master-meter" role="meter"><span id="masterMeterFill"></span></div><small id="masterMeterHint">Medidor activo durante la reproducción</small></div>
 </div>
-</section>
-<section class="clip-automation" id="clipAutomation">
+</section></details>
+<details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Automatización del clip</strong><small>Volumen, fundidos, panorama y envolventes.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="clip-automation" id="clipAutomation">
 <div class="clip-automation-title"><strong>Automatización del clip</strong><small id="clipAutomationName">Selecciona un clip en la línea de tiempo</small></div>
 <div class="clip-automation-grid">
 <label>Volumen <output id="clipGainValue">100%</output><input disabled="" id="clipGain" max="200" min="0" type="range" value="100"/></label>
@@ -253,20 +256,20 @@
 <span>En la línea cian del clip: toca para añadir puntos y arrástralos verticalmente para mover el sonido entre izquierda y derecha. Clic derecho sobre un punto para eliminarlo.</span>
 <button class="secondary small" disabled="" id="resetClipPanEnvelope" type="button">Restablecer panorama</button>
 </div>
-</section>
-<div aria-label="Accesos rápidos del estudio" class="studio-quick-actions"><button class="secondary" id="openMasterPanel" type="button">Master Audio</button><button class="secondary" id="openEffectsPanels" type="button">FX Rack</button><button class="secondary" id="openEQPanels" type="button">Ecualizador</button><button class="secondary" id="focusTimeline" type="button">Línea de tiempo</button></div>
+</section></details>
+<details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Paneles de mezcla</strong><small>Abrir EQ, FX Rack, Master Audio y línea de tiempo.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><div aria-label="Accesos rápidos del estudio" class="studio-quick-actions"><button class="secondary" id="openMasterPanel" type="button">Master Audio</button><button class="secondary" id="openEffectsPanels" type="button">FX Rack</button><button class="secondary" id="openEQPanels" type="button">Ecualizador</button><button class="secondary" id="focusTimeline" type="button">Línea de tiempo</button></div></details>
 <p aria-live="polite" class="helper" id="voiceMixStatus">Cada pista tiene volumen, ecualizador paramétrico de cinco bandas y silencio. Cada clip también puede ubicarse en el campo estéreo y automatizar su movimiento de izquierda a derecha.</p>
 </section></section><section class="view hidden" id="enhanceView">
-<div class="page-heading"><div><div class="eyebrow">INTELIGENCIA ARTIFICIAL LOCAL</div><h1>KREOVA Enhance</h1><p>Amplía y restaura imágenes con un modelo de IA que se ejecuta en tu dispositivo. Las fotografías no se envían a servidores.</p></div><span class="project-tag">Advanced · 0.1</span></div>
+<div class="page-heading"><div><div class="eyebrow">INTELIGENCIA ARTIFICIAL LOCAL</div><h1>KREOVA Enhance</h1><p>Amplía y restaura imágenes con un modelo de IA que se ejecuta en tu dispositivo. Las fotografías no se envían a servidores.</p></div><span class="project-tag">Advanced · 0.1</span></div><nav aria-label="Navegación rápida del módulo" class="workspace-subnav"><button class="workspace-subnav-button" data-workspace-target="enhanceDrop" type="button">Origen</button><button class="workspace-subnav-button" data-workspace-target="enhancePreset" type="button">Ajustes</button><button class="workspace-subnav-button" data-workspace-target="enhanceDiagnostic" type="button">Diagnóstico</button></nav>
+<div class="workspace-view-tools" role="group" aria-label="Controles de vista"><span>Organizar paneles</span><button class="secondary small" type="button" data-view-expand>Mostrar todo</button><button class="secondary small" type="button" data-view-collapse>Ocultar todo</button><button class="text-button small" type="button" data-view-reset>Restablecer</button></div>
 <div class="enhance-grid">
-
-<section class="panel">
+<details class="workspace-accordion" open=""><summary><span class="workspace-accordion-copy"><strong>Imagen de origen</strong><small>Carga una imagen y revisa la comparación original/resultado.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel">
 <div class="panel-head"><div><h2>Imagen de origen</h2><p>Selecciona una fotografía o ilustración</p></div></div>
 <div class="dropzone" id="enhanceDrop"><span class="drop-icon">⇧</span><strong>Selecciona la imagen que deseas mejorar</strong><small>Si la galería entrega una versión pequeña, utiliza “Buscar archivo original” y entra en DCIM/Camera o Pictures.</small><div class="enhance-pick-actions"><button class="secondary" id="pickEnhanceGallery" type="button">Abrir galería</button><button class="primary" id="pickEnhanceFile" type="button">Buscar archivo original</button></div><input accept="image/*" hidden="" id="enhanceInput" type="file"/><input accept="*/*" hidden="" id="enhanceFileInput" type="file"/></div>
 <div class="file-info hidden" id="enhanceSourceInfo"></div>
 <div class="enhance-preview"><div><span>ORIGINAL</span><img alt="Imagen original" id="enhanceOriginal"/></div><div><span>RESULTADO</span><img alt="Imagen mejorada" class="hidden" id="enhanceOutput"/><div class="enhance-placeholder" id="enhancePlaceholder">El resultado aparecerá aquí</div></div></div>
-</section>
-<section class="panel">
+</section></details>
+<details class="workspace-accordion" open=""><summary><span class="workspace-accordion-copy"><strong>Ajustes de mejora</strong><small>Modelo IA, perfil, enfoque, ruido, luz y color.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel">
 <div class="panel-head"><div><h2>Restauración avanzada</h2><p>Procesamiento local con IA y filtros</p></div></div>
 <div class="ai-model-card"><div><strong>Real-ESRGAN General x4</strong><small id="aiModelStatus">Modelo IA: aún no descargado · 4.7 MB aprox.</small></div><span class="ai-dot"></span></div>
 <button class="secondary full-button" id="downloadAiModel">↓ Descargar modelo IA</button>
@@ -277,10 +280,10 @@
 <div class="ai-progress hidden" id="enhanceProgress"><div><span id="enhanceProgressText">Preparando…</span><b id="enhanceProgressPct">0%</b></div><progress id="enhanceProgressBar" max="100" value="0"></progress></div>
 <div aria-live="polite" class="convert-status" id="enhanceStatus"></div>
 <p class="helper">El primer uso requiere Internet para descargar el modelo. Se guarda localmente para usos posteriores. El rendimiento depende del dispositivo; la IA puede inventar detalles y no recupera información original perdida.</p>
-</section>
+</section></details>
 </div>
 <section class="panel result-panel hidden" id="enhanceResult"><div class="panel-head"><div><h2>Imagen mejorada</h2><p id="enhanceResultInfo">Procesamiento terminado</p></div><span class="project-tag">Procesado localmente</span></div><div class="result-row"><img alt="Resultado mejorado" id="enhanceFinalPreview"/><div class="result-actions"><strong id="enhanceResultName">imagen-mejorada.png</strong><small id="enhanceResultMeta"></small><button class="primary" id="downloadEnhanced">↓ Descargar resultado</button></div></div></section>
-<section class="panel enhance-diagnostic" id="enhanceDiagnostic">
+<details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Diagnóstico de Enhance</strong><small>Estado del modelo, procesamiento y errores recientes.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel enhance-diagnostic" id="enhanceDiagnostic">
 <div class="panel-head"><div><h2>Diagnóstico de Enhance</h2><p>Información local del último procesamiento</p></div><span class="project-tag">Diagnóstico</span></div>
 <div class="diag-grid">
 <div><small>Estado</small><strong id="diagStage">Esperando imagen</strong></div>
@@ -293,7 +296,7 @@
 <div><small>Última actualización</small><strong id="diagUpdated">—</strong></div>
 </div>
 <div class="diag-error"><small>Último error</small><p id="diagError">Ninguno</p></div>
-</section>
+</section></details>
 </section>
 </main>
 </div>
@@ -307,8 +310,20 @@
 <div class="dialog-actions"><button class="secondary" id="cancelDialog" type="button">Cancelar</button><button class="primary" type="submit">Crear proyecto</button></div>
 </form>
 </dialog>
+<dialog id="preferencesDialog" class="preferences-dialog">
+<div class="dialog-head"><div><div class="eyebrow">PERSONALIZACIÓN LOCAL</div><h2>Preferencias de KREOVA</h2><p class="helper">Ajustes guardados en este navegador.</p></div><button class="close" id="closePreferences" type="button" aria-label="Cerrar">×</button></div>
+<div class="preferences-content">
+<section class="preference-group"><h3>Apariencia</h3><label for="prefTheme">Tema</label><select id="prefTheme"><option value="dark">Oscuro</option><option value="light">Claro</option><option value="system">Automático del dispositivo</option></select>
+<label for="prefAccent">Color de acento</label><select id="prefAccent"><option value="cyan">Cian / azul / violeta</option><option value="blue">Azul</option><option value="violet">Violeta</option><option value="green">Verde</option><option value="orange">Naranja</option></select>
+<label for="prefDensity">Densidad de interfaz</label><select id="prefDensity"><option value="comfortable">Cómoda</option><option value="compact">Compacta</option></select>
+<label for="prefTextScale">Tamaño de texto <output id="prefTextScaleValue">100%</output></label><input id="prefTextScale" type="range" min="90" max="120" step="5" value="100"/>
+<label class="preference-check"><input id="prefReducedMotion" type="checkbox"/> Reducir animaciones</label></section>
+<section class="preference-group"><h3>Espacios de trabajo</h3><label for="prefWorkspacePreset">Distribución inicial</label><select id="prefWorkspacePreset"><option value="balanced">Equilibrada</option><option value="focus">Enfoque: paneles contraídos</option><option value="expanded">Completa: paneles abiertos</option></select><p class="helper">Se aplica a Voice, Studio, Convert y Enhance. Puedes seguir cambiando paneles individualmente.</p><button class="secondary" id="applyWorkspacePreset" type="button">Aplicar distribución</button></section>
+<section class="preference-group"><h3>Respaldo de preferencias</h3><p class="helper">Exporta o importa solamente la configuración visual. No incluye proyectos ni archivos de audio.</p><div class="preference-actions"><button class="secondary" id="exportPreferences" type="button">Exportar ajustes</button><button class="secondary" id="importPreferences" type="button">Importar ajustes</button><input id="preferencesFile" type="file" accept="application/json,.json" hidden/></div></section>
+</div><div class="dialog-actions"><button class="secondary" id="resetPreferences" type="button">Restablecer</button><button class="primary" id="savePreferences" type="button">Guardar preferencias</button></div>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="audio-engine.js?v=1.4.1"></script>
-<script src="app.js?v=1.4.1"></script>
+<script src="audio-engine.js?v=1.6.0"></script>
+<script src="app.js?v=1.6.0"></script>
 </body>
 </html>

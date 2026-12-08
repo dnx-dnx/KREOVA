@@ -1,4 +1,4 @@
-# KREOVA PWA 1.4.1 — Open Creative Ecosystem
+# KREOVA PWA 1.6.0 — Open Creative Ecosystem
 
 KREOVA — Open Creative Ecosystem. Aplicación web progresiva estática para GitHub Pages.
 
@@ -223,7 +223,7 @@ Referencias de diseño consultadas: [Tone.js](https://github.com/Tonejs/Tone.js)
 - Referencias de diseño consultadas: Toneflix Studio (MIT), waveform-playlist (MIT) y delislt/audio-editor (MIT). KREOVA no copia sus implementaciones; adopta patrones de navegación modular, edición multipista y accesos a herramientas.
 
 
-## KREOVA PWA 1.4.1 — Project Manager
+## KREOVA PWA 1.6.0 — Project Manager
 
 - Se incorpora guardado automático de la sesión multipista de KREOVA Studio en IndexedDB (`kreova-local`), sin modificar la base ni su esquema existente.
 - Se guardan pistas como PCM Float32 local, metadatos de clips, posiciones, recortes, fundidos, envolventes de volumen/panorama, EQ, efectos, mute, volumen y ajustes maestros.
@@ -248,7 +248,7 @@ Las referencias se utilizan como guía arquitectónica. Esta versión no copia c
 - La prueba final de restauración de audio debe completarse en Android y en el navegador de publicación.
 
 
-## KREOVA PWA 1.4.1 — Auditoría de módulos y persistencia
+## KREOVA PWA 1.6.0 — Auditoría de módulos y persistencia
 
 ### Mapa real del proyecto
 - **Inicio / Centro de control:** navegación y accesos directos a funciones existentes.
@@ -261,12 +261,12 @@ Las referencias se utilizan como guía arquitectónica. Esta versión no copia c
 
 La aplicación tiene **seis vistas implementadas** (Inicio, Proyectos, Voice, Studio, Convert y Enhance), **cuatro módulos creativos disponibles** (Voice, Studio, Convert y Enhance), un módulo anunciado aún pendiente (Edit), y dos componentes transversales (núcleo PWA/almacenamiento y Audio Engine). Inicio y Proyectos son áreas de aplicación, no módulos creativos independientes.
 
-### Correcciones aplicadas en 1.4.1
+### Correcciones aplicadas en 1.6.0
 - Los cambios de volumen, fundidos y panorama de un clip ahora programan el guardado automático.
 - El arrastre de puntos de las envolventes de volumen y panorama ahora programa el guardado automático al terminar la interacción.
 - Se corrigió el selector del medidor maestro para que apunte al medidor dentro del panel Master Audio.
 - Se sincronizaron las etiquetas de versión de KREOVA Voice en Inicio y en su sección.
-- Se sincronizaron el pie de página, manifest, referencias de recursos, Audio Engine y caché del Service Worker en 1.4.1.
+- Se sincronizaron el pie de página, manifest, referencias de recursos, Audio Engine y caché del Service Worker en 1.6.0.
 
 ### Validación de esta entrega
 - `node --check` correcto para `app.js`, `audio-engine.js` y `sw.js`.
@@ -275,7 +275,7 @@ La aplicación tiene **seis vistas implementadas** (Inicio, Proyectos, Voice, St
 - La ejecución real en navegador y Android debe completarse en el dominio publicado; la auditoría estática no sustituye esa prueba.
 
 
-## KREOVA PWA 1.4.1 — Ecosystem Quality Upgrade
+## KREOVA PWA 1.6.0 — Ecosystem Quality Upgrade
 
 ### Áreas del ecosistema
 - Inicio y Centro de control.
@@ -310,3 +310,28 @@ Estas referencias orientan arquitectura y buenas prácticas; no se ha copiado ni
 - Validar estructura HTML, IDs únicos, navegación y destinos de botones.
 - Validar integridad de ZIP y coherencia de versiones.
 - Las pruebas de reproducción, exportación, IA y almacenamiento deben completarse en Android y en el dominio de publicación.
+
+
+## KREOVA 1.6.0 — Workspace Redesign
+
+- Reorganiza Voice, Studio, Convert y Enhance en grupos de trabajo desplegables.
+- Añade navegación rápida horizontal dentro de cada módulo.
+- Mantiene los IDs y controles funcionales existentes para conservar compatibilidad con el motor y los eventos.
+- Los accesos directos abren automáticamente los paneles plegados antes de desplazar la vista.
+- Diseño optimizado para pantallas móviles, con línea de tiempo desplazable y controles agrupados.
+- No modifica el esquema IndexedDB ni elimina proyectos guardados.
+
+Referencias de diseño/arquitectura consultadas: Annota (separación de UI, timeline y motor), Puter Audio Studio (paneles dockables y workspace adaptable), Waveform Playlist (edición táctil y navegación multipista) y delislt/audio-editor (layout compacto de estudio y procesamiento local). Las referencias se usaron como patrones; no se incorporó código de terceros en este cambio.
+
+
+## KREOVA 1.6.0 — Workspace Layouts
+- Controles para mostrar, ocultar y restablecer paneles por módulo.
+- La distribución de paneles se conserva localmente por sección.
+- Se permite mantener abiertos varios paneles simultáneamente.
+
+
+## KREOVA 1.6.0 — Preferences & Customization
+- Preferencias locales: tema oscuro/claro/automático, acentos, densidad, escala de texto y reducción de movimiento.
+- Distribuciones de trabajo equilibrada, enfoque y completa.
+- Importación/exportación de preferencias JSON.
+- Los ajustes se guardan en localStorage del mismo navegador y dispositivo.
