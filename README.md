@@ -112,3 +112,10 @@ KREOVA Enhance se conserva sin cambios funcionales en esta versión.
 - Normalización automática de pico a aproximadamente -1 dBFS.
 - Los efectos se aplican al WAV exportado y al audio guardado en el proyecto.
 - Procesamiento local en el navegador; no se envía audio a servidores.
+
+## KREOVA PWA 0.9.2 — automatización de clips
+- Cada clip de la línea de tiempo dispone de volumen independiente (0–200%).
+- Fundido de entrada y de salida configurables por clip, hasta 5 segundos y limitados automáticamente a la mitad de la duración disponible.
+- La reproducción y la exportación WAV multipista aplican el volumen y los fundidos de cada clip.
+- Los ajustes de automatización forman parte del historial Deshacer/Rehacer.
+- No se modifica el esquema de IndexedDB ni se requiere backend.

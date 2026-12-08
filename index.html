@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="KREOVA">
   <meta name="description" content="KREOVA — Open Creative Ecosystem">
   <title>KREOVA — Open Creative Ecosystem</title>
-  <link rel="manifest" href="manifest.json?v=0.9.1">
+  <link rel="manifest" href="manifest.json?v=0.9.2">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=0.9.1">
+  <link rel="stylesheet" href="styles.css?v=0.9.2">
 <script>
 (function () {
   const localHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -41,7 +41,7 @@
     </nav>
     <div class="side-bottom">
       <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-      <small>Versión 0.9.1 · KREOVA PWA</small>
+      <small>Versión 0.9.2 · KREOVA PWA</small>
     </div>
   </aside>
 
@@ -201,6 +201,14 @@
             <div id="voiceTrackList" class="voice-track-list"><p class="helper">Añade archivos de audio para comenzar una mezcla multipista.</p></div>
           </div>
           <p class="helper">Arrastra el bloque de audio horizontalmente para cambiar su inicio. Usa el desplazamiento horizontal para recorrer la línea de tiempo.</p>
+          <section class="clip-automation" id="clipAutomation">
+            <div class="clip-automation-title"><strong>Automatización del clip</strong><small id="clipAutomationName">Selecciona un clip en la línea de tiempo</small></div>
+            <div class="clip-automation-grid">
+              <label>Volumen <output id="clipGainValue">100%</output><input id="clipGain" type="range" min="0" max="200" value="100" disabled></label>
+              <label>Fundido de entrada <output id="clipFadeInValue">0.0 s</output><input id="clipFadeIn" type="range" min="0" max="5" step="0.1" value="0" disabled></label>
+              <label>Fundido de salida <output id="clipFadeOutValue">0.0 s</output><input id="clipFadeOut" type="range" min="0" max="5" step="0.1" value="0" disabled></label>
+            </div>
+          </section>
           <p class="helper" id="voiceMixStatus" aria-live="polite">Cada pista tiene volumen, silencio y posición de inicio independientes.</p>
         </section>
         <section class="panel">
@@ -252,6 +260,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="app.js?v=0.9.1"></script>
+<script src="app.js?v=0.9.2"></script>
 </body>
 </html>

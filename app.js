@@ -457,7 +457,7 @@ function initVoice(){
  $("timelineUndo").onclick=undoTimeline;$("timelineRedo").onclick=redoTimeline;
  $("timelineSelectAll").onclick=selectAllTimelineClips;$("timelineClearSelection").onclick=clearTimelineSelection;
  $("timelineNudgeLeft").onclick=()=>nudgeSelectedClips(-0.5);$("timelineNudgeRight").onclick=()=>nudgeSelectedClips(0.5);
- renderVoiceTracks();refreshTimelineHistoryUI();
+ renderVoiceTracks();refreshTimelineHistoryUI();bindClipAutomation();updateClipAutomation();
 }
 
 async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar IndexedDB.");return;}await render();
@@ -492,7 +492,7 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=0.9.1",{updateViaCache:"none"}).then(reg=>{
+ navigator.serviceWorker.register("./sw.js?v=0.9.2",{updateViaCache:"none"}).then(reg=>{
   reg.update().catch(()=>{});
   reg.addEventListener("updatefound",()=>{
    const worker=reg.installing;if(!worker)return;
@@ -532,6 +532,24 @@ function redoTimeline(){if(!voiceTimelineRedo.length)return;voiceTimelineUndo.pu
 function selectAllTimelineClips(){voiceSelectedClips=new Set(voiceTracks.flatMap(t=>t.clips.map(c=>`${t.id}:${c.id}`)));renderVoiceTracks();}
 function clearTimelineSelection(){voiceSelectedClips.clear();renderVoiceTracks();}
 function nudgeSelectedClips(delta){if(!voiceSelectedClips.size)return;pushTimelineHistory();for(const t of voiceTracks)for(const c of t.clips)if(voiceSelectedClips.has(`${t.id}:${c.id}`))c.start=Math.max(0,c.start+delta);renderVoiceTracks();$("voiceMixStatus").textContent=`Selección movida ${Math.abs(delta).toFixed(1)} segundos ${delta<0?"a la izquierda":"a la derecha"}.`;}
+function selectedTimelineClip(){
+ const key=[...voiceSelectedClips][0];if(!key)return null;const [tid,cid]=key.split(":").map(Number),track=voiceTracks.find(t=>t.id===tid),clip=track?.clips.find(c=>c.id===cid);return track&&clip?{track,clip}:null;
+}
+function updateClipAutomation(){
+ const selected=selectedTimelineClip(),ids=["clipGain","clipFadeIn","clipFadeOut"];
+ const name=$("clipAutomationName");if(!selected){name.textContent="Selecciona un clip en la línea de tiempo";ids.forEach(id=>$(id).disabled=true);return;}
+ const {track,clip}=selected;clip.volume??=100;clip.fadeIn??=0;clip.fadeOut??=0;
+ name.textContent=track.name+" · clip "+clip.id;
+ $("clipGain").disabled=$("clipFadeIn").disabled=$("clipFadeOut").disabled=false;
+ $("clipGain").value=clip.volume;$("clipFadeIn").value=Math.min(5,clip.fadeIn);$("clipFadeOut").value=Math.min(5,clip.fadeOut);
+ $("clipGainValue").textContent=clip.volume+"%";$("clipFadeInValue").textContent=clip.fadeIn.toFixed(1)+" s";$("clipFadeOutValue").textContent=clip.fadeOut.toFixed(1)+" s";
+}
+function bindClipAutomation(){
+ for(const [id,prop,out,suffix] of [["clipGain","volume","clipGainValue","%"],["clipFadeIn","fadeIn","clipFadeInValue"," s"],["clipFadeOut","fadeOut","clipFadeOutValue"," s"]]){
+  const el=$(id);el.addEventListener("pointerdown",()=>{if(selectedTimelineClip())pushTimelineHistory();},{once:false});
+  el.addEventListener("input",()=>{const selected=selectedTimelineClip();if(!selected)return;let value=Number(el.value);if(prop!=="volume")value=Math.min(value,(selected.clip.outPoint-selected.clip.inPoint)/2);selected.clip[prop]=value;$(out).textContent=value+(suffix==="%"?suffix:value.toFixed(1)+suffix);});
+ }
+}
 function renderVoiceTracks(){
  const host=$("voiceTrackList"),ruler=$("voiceTimelineRuler");if(!host||!ruler)return;
  const total=voiceTimelineDuration(),width=Math.ceil(total*VOICE_TIMELINE_PPS);
@@ -553,7 +571,7 @@ function renderVoiceTracks(){
    const track=voiceTracks.find(t=>t.id===Number(el.dataset.trackId)),clip=track?.clips.find(c=>c.id===Number(el.dataset.clipId));if(!clip)return;
    const handle=e.target.closest("[data-trim]"),mode=handle?handle.dataset.trim:"move";if(e.target.closest("button"))return;
    const key=`${track.id}:${clip.id}`;if(e.shiftKey||e.ctrlKey||e.metaKey){if(voiceSelectedClips.has(key))voiceSelectedClips.delete(key);else voiceSelectedClips.add(key);renderVoiceTracks();return;}
-   if(!voiceSelectedClips.has(key)){voiceSelectedClips.clear();voiceSelectedClips.add(key);}
+   if(!voiceSelectedClips.has(key)){voiceSelectedClips.clear();voiceSelectedClips.add(key);}updateClipAutomation();
    const moving=mode==="move"?voiceTracks.flatMap(t=>t.clips.filter(c=>voiceSelectedClips.has(`${t.id}:${c.id}`)).map(c=>({track:t,clip:c,start:c.start}))):[{track,clip,start:clip.start}];
    pushTimelineHistory();e.preventDefault();el.setPointerCapture(e.pointerId);const x=e.clientX,initialStart=clip.start,initialIn=clip.inPoint,initialOut=clip.outPoint;
    const move=ev=>{const delta=(ev.clientX-x)/VOICE_TIMELINE_PPS;
@@ -567,7 +585,7 @@ function renderVoiceTracks(){
    el.addEventListener("pointermove",move);el.addEventListener("pointerup",finish);el.addEventListener("pointercancel",finish);
   });
  });
- $("exportVoiceMix").disabled=!voiceTracks.length;$("playVoiceMix").disabled=!voiceTracks.length;refreshTimelineHistoryUI();
+ $("exportVoiceMix").disabled=!voiceTracks.length;$("playVoiceMix").disabled=!voiceTracks.length;refreshTimelineHistoryUI();updateClipAutomation();
 }
 function splitTimelineClip(trackId,clipId){
  const track=voiceTracks.find(t=>t.id===trackId),idx=track?.clips.findIndex(c=>c.id===clipId)??-1;if(!track||idx<0)return;
@@ -579,7 +597,7 @@ function escapeVoiceText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;'
 async function addVoiceTrackFiles(fileList){
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error("Web Audio API no disponible.");
  const incoming=Array.from(fileList||[]).filter(file=>file.type.startsWith("audio/"));if(incoming.length)pushTimelineHistory();
- for(const file of incoming){const ctx=new Ctx();try{const decoded=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));voiceTracks.push({id:++voiceTrackId,name:file.name,buffer:decoded,volume:100,muted:false,clips:[{id:++voiceClipId,buffer:decoded,start:0,inPoint:0,outPoint:decoded.duration}]});}finally{await ctx.close().catch(()=>{});}}
+ for(const file of incoming){const ctx=new Ctx();try{const decoded=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));voiceTracks.push({id:++voiceTrackId,name:file.name,buffer:decoded,volume:100,muted:false,clips:[{id:++voiceClipId,buffer:decoded,start:0,inPoint:0,outPoint:decoded.duration,volume:100,fadeIn:0,fadeOut:0}]});}finally{await ctx.close().catch(()=>{});}}
  renderVoiceTracks();$("voiceMixStatus").textContent=`${voiceTracks.length} pista(s) cargada(s). Arrastra cada clip para definir su posición de inicio.`;
 }
 function updateVoicePlayhead(){
@@ -598,7 +616,7 @@ async function playVoiceMix(){
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error("Web Audio API no disponible.");
  voiceMixContext=new Ctx();await voiceMixContext.resume();const ctx=voiceMixContext,now=ctx.currentTime+.08;
  voiceMixPosition=0;
- for(const t of voiceTracks){if(t.muted||t.volume<=0)continue;for(const c of t.clips){const source=ctx.createBufferSource(),gain=ctx.createGain(),duration=c.outPoint-c.inPoint;source.buffer=c.buffer;gain.gain.value=t.volume/100;source.connect(gain).connect(ctx.destination);source.start(now+c.start,c.inPoint,duration);voiceMixSources.push(source);}}
+ for(const t of voiceTracks){if(t.muted||t.volume<=0)continue;for(const c of t.clips){const source=ctx.createBufferSource(),gain=ctx.createGain(),duration=c.outPoint-c.inPoint;source.buffer=c.buffer;const level=(t.volume/100)*(c.volume??100)/100,fi=Math.min(c.fadeIn??0,duration/2),fo=Math.min(c.fadeOut??0,duration/2);gain.gain.setValueAtTime(fi>0?0:level,now+c.start);if(fi>0)gain.gain.linearRampToValueAtTime(level,now+c.start+fi);if(fo>0){gain.gain.setValueAtTime(level,now+c.start+duration-fo);gain.gain.linearRampToValueAtTime(0,now+c.start+duration);}source.connect(gain).connect(ctx.destination);source.start(now+c.start,c.inPoint,duration);voiceMixSources.push(source);}}
  const end=Math.max(...voiceTracks.flatMap(t=>t.clips.map(c=>c.start+c.outPoint-c.inPoint)));voiceMixStartedAt=now;
  $("stopVoiceMix").disabled=false;$("playVoiceMix").disabled=true;$("playVoiceMix").textContent="Reproduciendo…";
  voiceMixTimer=setInterval(()=>{voiceMixPosition=Math.max(0,ctx.currentTime-voiceMixStartedAt);updateVoicePlayhead();if(voiceMixPosition>=end){stopVoiceMix();voiceMixPosition=0;}},80);
@@ -608,7 +626,7 @@ async function exportVoiceMultitrack(){
  const rate=Math.max(...voiceTracks.map(t=>t.buffer.sampleRate)),channels=Math.min(2,Math.max(...voiceTracks.map(t=>t.buffer.numberOfChannels))),duration=voiceTimelineDuration(),length=Math.ceil(duration*rate);
  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)throw Error("Este navegador no admite exportación multipista.");
  const ctx=new Offline(channels,length,rate);
- for(const track of voiceTracks){if(track.muted||track.volume===0)continue;for(const clip of track.clips){const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=clip.buffer;gain.gain.value=track.volume/100;source.connect(gain).connect(ctx.destination);source.start(clip.start,clip.inPoint,clip.outPoint-clip.inPoint);}}
+ for(const track of voiceTracks){if(track.muted||track.volume===0)continue;for(const clip of track.clips){const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=clip.buffer;const duration=clip.outPoint-clip.inPoint,level=(track.volume/100)*(clip.volume??100)/100,fi=Math.min(clip.fadeIn??0,duration/2),fo=Math.min(clip.fadeOut??0,duration/2);gain.gain.setValueAtTime(fi>0?0:level,clip.start);if(fi>0)gain.gain.linearRampToValueAtTime(level,clip.start+fi);if(fo>0){gain.gain.setValueAtTime(level,clip.start+duration-fo);gain.gain.linearRampToValueAtTime(0,clip.start+duration);}source.connect(gain).connect(ctx.destination);source.start(clip.start,clip.inPoint,duration);}}
  $("exportVoiceMix").disabled=true;$("voiceMixStatus").textContent="Procesando mezcla sincronizada…";
  try{const mixed=await ctx.startRendering(),wav=audioBufferToWav(mixed,0,mixed.duration,1,0,0,false),url=URL.createObjectURL(wav),a=document.createElement("a");a.href=url;a.download="KREOVA-mezcla-multipista.wav";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);$("voiceMixStatus").textContent=`Mezcla exportada · ${formatDuration(mixed.duration)} · WAV`;}finally{$("exportVoiceMix").disabled=false;}
 }

@@ -126,3 +126,13 @@ input[type=range]{padding:0;accent-color:#39cce5}
 .voice-timeline-clip.selected .clip-name{font-weight:700}
 #voiceMultitrackPanel .multitrack-toolbar{align-items:center}
 #voiceMultitrackPanel .multitrack-toolbar button{font-size:.78rem}
+
+
+/* KREOVA 0.9.2 — automatización por clip */
+.clip-automation{border:1px solid var(--line,rgba(255,255,255,.16));border-radius:12px;padding:12px;margin-top:10px;background:rgba(12,25,45,.48)}
+.clip-automation-title{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.clip-automation-title small{color:var(--muted,#9aa8bd)}
+.clip-automation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.clip-automation-grid label{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:.8rem;color:var(--muted,#9aa8bd)}
+.clip-automation-grid input{grid-column:1/-1;width:100%;min-width:0}
+.clip-automation-grid output{color:var(--text,#fff);font-variant-numeric:tabular-nums}
