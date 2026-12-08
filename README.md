@@ -95,10 +95,20 @@ El procesamiento se realiza en el navegador. La compatibilidad de formatos de en
 KREOVA Enhance se conserva sin cambios funcionales en esta versión.
 
 
-## KREOVA 0.8.1 — HTTPS y permiso de micrófono
+## KREOVA 0.8.2 — HTTPS y permiso de micrófono
 
 - La aplicación redirige automáticamente de HTTP a HTTPS, excepto en `localhost`.
 - Al entrar por primera vez a **KREOVA Voice**, el navegador solicita el permiso del micrófono. La comprobación abre y cierra el flujo de audio sin iniciar una grabación.
 - Después de conceder el permiso, el botón **Grabar** queda listo para iniciar la captura.
 - Para GitHub Pages, activa también **Settings → Pages → Enforce HTTPS** en el repositorio. Esta opción es una configuración de GitHub y no puede activarse desde los archivos del sitio.
 - El permiso puede administrarse posteriormente desde la configuración del sitio en el navegador.
+
+
+## KREOVA 0.8.2 — Edición mejorada de Voice
+
+- Recorte por inicio y final.
+- Control de volumen de salida.
+- Fundido de entrada y fundido de salida configurables.
+- Normalización automática de pico a aproximadamente -1 dBFS.
+- Los efectos se aplican al WAV exportado y al audio guardado en el proyecto.
+- Procesamiento local en el navegador; no se envía audio a servidores.

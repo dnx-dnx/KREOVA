@@ -334,26 +334,125 @@ async function requestVoicePermission(){
 function voiceMessage(message,isError=false){const el=$("voiceStatus");el.textContent=message;el.classList.toggle("error",isError);}
 function voiceClock(seconds){const m=Math.floor(seconds/60),s=Math.floor(seconds%60);return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;}
 function voiceReleaseUrl(){if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
+
+let waveDrag=false,waveAnchor=0,waveRange={start:0,end:1};
+function waveCanvasPoint(event){const canvas=$("voiceWaveCanvas"),rect=canvas.getBoundingClientRect();return Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));}
+function drawVoiceWave(){
+ const canvas=$("voiceWaveCanvas");if(!canvas||!voiceBuffer)return;
+ const rect=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.floor(rect.width*dpr)),h=Math.floor(150*dpr);
+ canvas.width=w;canvas.height=h;const c=canvas.getContext("2d");c.clearRect(0,0,w,h);
+ c.fillStyle="#081426";c.fillRect(0,0,w,h);
+ const mid=h/2,channels=voiceBuffer.numberOfChannels,step=Math.max(1,Math.floor(voiceBuffer.length/w));
+ c.strokeStyle="rgba(100,125,160,.18)";c.lineWidth=1;c.beginPath();c.moveTo(0,mid);c.lineTo(w,mid);c.stroke();
+ const data=voiceBuffer.getChannelData(0);c.fillStyle="#39c7e8";
+ for(let x=0;x<w;x++){let peak=0,from=x*step,to=Math.min(data.length,from+step);for(let i=from;i<to;i++)peak=Math.max(peak,Math.abs(data[i]));if(channels>1){const d=voiceBuffer.getChannelData(1);for(let i=from;i<to;i++)peak=Math.max(peak,Math.abs(d[i]));}const amp=Math.max(1,peak*(h*.43));c.fillRect(x,mid-amp,Math.max(1,dpr),amp*2);}
+ const a=Number($("voiceTrimStart").value)/voiceDuration,b=Number($("voiceTrimEnd").value)/voiceDuration;
+ c.fillStyle="rgba(3,8,18,.58)";c.fillRect(0,0,w,h*a);c.fillRect(w*b,0,w*(1-b),h);
+ c.strokeStyle="#b6f2ff";c.lineWidth=Math.max(1,dpr);c.strokeRect(w*a,1,w*(b-a),h-2);
+ if(waveRange){const x1=Math.min(waveRange.start,waveRange.end)*w,x2=Math.max(waveRange.start,waveRange.end)*w;c.fillStyle="rgba(79,190,255,.22)";c.fillRect(x1,0,Math.max(1,x2-x1),h);c.strokeStyle="#8de8ff";c.strokeRect(x1,1,Math.max(1,x2-x1),h-2);}
+}
+function updateWaveSelectionLabel(){const a=Math.min(waveRange.start,waveRange.end)*voiceDuration,b=Math.max(waveRange.start,waveRange.end)*voiceDuration;$("waveSelectionLabel").textContent=voiceBuffer?`${a.toFixed(1)} s – ${b.toFixed(1)} s`:"Sin selección";}
+function initWaveEditor(){
+ const canvas=$("voiceWaveCanvas");if(!canvas)return;
+ canvas.addEventListener("pointerdown",e=>{if(!voiceBuffer)return;waveDrag=true;waveAnchor=waveCanvasPoint(e);waveRange={start:waveAnchor,end:waveAnchor};canvas.setPointerCapture?.(e.pointerId);drawVoiceWave();updateWaveSelectionLabel();});
+ canvas.addEventListener("pointermove",e=>{if(!waveDrag)return;waveRange.end=waveCanvasPoint(e);drawVoiceWave();updateWaveSelectionLabel();});
+ const finish=()=>{waveDrag=false;};
+ canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
+ $("waveSelectAll").onclick=()=>{if(!voiceBuffer)return;waveRange={start:0,end:1};drawVoiceWave();updateWaveSelectionLabel();};
+ $("waveApplySelection").onclick=()=>{if(!voiceBuffer)return;const a=Math.min(waveRange.start,waveRange.end)*voiceDuration,b=Math.max(waveRange.start,waveRange.end)*voiceDuration;if(b-a<.05){voiceMessage("Selecciona un fragmento más amplio.",true);return;}$("voiceTrimStart").value=a;$("voiceTrimEnd").value=b;updateVoiceSelection();drawVoiceWave();voiceMessage("Selección visual aplicada al recorte.");};
+ $("waveResetSelection").onclick=()=>{if(!voiceBuffer)return;waveRange={start:0,end:1};$("voiceTrimStart").value=0;$("voiceTrimEnd").value=voiceDuration;updateVoiceSelection();drawVoiceWave();updateWaveSelectionLabel();};
+ window.addEventListener("resize",()=>{if(voiceBuffer)drawVoiceWave();});
+}
+
+
+let voiceUndoStack=[],voiceRedoStack=[],voiceClipboard=null,voiceSplitPoints=[];
+let voiceClips=[];
+function cloneAudioBuffer(source){const Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx(),copy=ctx.createBuffer(source.numberOfChannels,source.length,source.sampleRate);for(let c=0;c<source.numberOfChannels;c++)copy.copyToChannel(source.getChannelData(c).slice(),c);ctx.close();return copy;}
+function refreshVoiceEditButtons(){
+ const has=!!voiceBuffer,sel=has&&Number($("voiceTrimEnd").value)>Number($("voiceTrimStart").value);
+ $("voiceUndo").disabled=!voiceUndoStack.length;$("voiceRedo").disabled=!voiceRedoStack.length;
+ $("voiceCut").disabled=$("voiceCopy").disabled=!sel;
+ $("voicePaste").disabled=!voiceClipboard||!has;$("voiceSplit").disabled=!has||!sel;
+ $("voiceClips").textContent=voiceClips.length>1?`${voiceClips.length} clips independientes · duración total ${formatDuration(voiceClips.reduce((n,c)=>n+c.duration,0))}`:"1 pista · 1 clip";
+ renderVoiceClipList();
+}
+
+function renderVoiceClipList(){
+ const host=$("voiceClipList");if(!host)return;
+ if(!voiceClips.length){host.innerHTML="";return;}
+ host.innerHTML=voiceClips.map((clip,i)=>`<div class="voice-clip-item" draggable="true" data-clip-index="${i}"><div><strong>Clip ${i+1}</strong><small>${formatDuration(clip.duration)} · ${clip.numberOfChannels} canal(es)</small></div><div class="voice-clip-controls"><button class="secondary small" data-clip-move="-1" data-index="${i}" aria-label="Mover clip ${i+1} a la izquierda" ${i===0?"disabled":""}>←</button><button class="secondary small" data-clip-move="1" data-index="${i}" aria-label="Mover clip ${i+1} a la derecha" ${i===voiceClips.length-1?"disabled":""}>→</button></div></div>`).join("");
+ host.querySelectorAll("[data-clip-move]").forEach(btn=>btn.addEventListener("click",()=>moveVoiceClip(Number(btn.dataset.index),Number(btn.dataset.clipMove))));
+ host.querySelectorAll("[data-clip-index]").forEach(el=>{
+  el.addEventListener("dragstart",e=>{e.dataTransfer.setData("text/plain",el.dataset.clipIndex);el.classList.add("dragging");});
+  el.addEventListener("dragend",()=>el.classList.remove("dragging"));
+  el.addEventListener("dragover",e=>e.preventDefault());
+  el.addEventListener("drop",e=>{e.preventDefault();const from=Number(e.dataTransfer.getData("text/plain")),to=Number(el.dataset.clipIndex);if(Number.isInteger(from)&&from!==to)moveVoiceClip(from,to-from);});
+ });
+}
+function composeVoiceClips(clips){
+ if(!clips.length)throw Error("No hay clips para construir la pista.");
+ const rate=clips[0].sampleRate,channels=Math.max(...clips.map(c=>c.numberOfChannels)),length=clips.reduce((n,c)=>n+Math.round(c.duration*rate),0),ctx=new (window.AudioContext||window.webkitAudioContext)(),out=ctx.createBuffer(channels,length,rate);let offset=0;
+ for(const clip of clips){for(let ch=0;ch<channels;ch++){const source=clip.getChannelData(Math.min(ch,clip.numberOfChannels-1));out.getChannelData(ch).set(source,offset);}offset+=clip.length;}
+ ctx.close();return out;
+}
+function moveVoiceClip(index,delta){
+ const target=delta===1||delta===-1?index+delta:delta;
+ if(target<0||target>=voiceClips.length||index<0||index>=voiceClips.length)return;
+ const next=voiceClips.slice(),[item]=next.splice(index,1);next.splice(target,0,item);
+ const combined=composeVoiceClips(next);voiceClips=next;voiceSplitPoints=[];setVoiceBuffer(combined,"Orden de clips actualizado.",true);refreshVoiceEditButtons();
+}
+
+function pushVoiceHistory(){if(!voiceBuffer)return;voiceUndoStack.push(cloneAudioBuffer(voiceBuffer));if(voiceUndoStack.length>20)voiceUndoStack.shift();voiceRedoStack=[];refreshVoiceEditButtons();}
+function setVoiceBuffer(buffer,message,preserveClips=false){
+ voiceBuffer=buffer;if(!preserveClips)voiceClips=[buffer];voiceDuration=buffer.duration;
+ const wav=audioBufferToWav(buffer,0,buffer.duration,1,0,0,false);voiceBlob=wav;voiceReleaseUrl();voiceUrl=URL.createObjectURL(wav);
+ $("voicePlayer").src=voiceUrl;$("voicePlayer").classList.remove("hidden");$("voiceEmpty").classList.add("hidden");
+ $("voiceFileMeta").textContent=`Audio editado · ${formatDuration(voiceDuration)} · ${formatBytes(wav.size)}`;
+ $("voiceTrimStart").max=voiceDuration;$("voiceTrimEnd").max=voiceDuration;$("voiceTrimStart").value=0;$("voiceTrimEnd").value=voiceDuration;
+ waveRange={start:0,end:1};updateVoiceSelection();drawVoiceWave();updateWaveSelectionLabel();refreshVoiceEditButtons();if(message)voiceMessage(message);
+}
+function selectedVoiceBounds(){return [Math.max(0,Math.min(voiceDuration,Number($("voiceTrimStart").value))),Math.max(0,Math.min(voiceDuration,Number($("voiceTrimEnd").value)))];}
+function sliceVoiceBuffer(buffer,start,end){const rate=buffer.sampleRate,from=Math.floor(start*rate),to=Math.floor(end*rate),len=Math.max(0,to-from),out=(window.AudioContext||window.webkitAudioContext);const ctx=new out(),b=ctx.createBuffer(buffer.numberOfChannels,len,rate);for(let c=0;c<buffer.numberOfChannels;c++)b.copyToChannel(buffer.getChannelData(c).slice(from,to),c);ctx.close();return b;}
+function joinVoiceBuffers(first,second){const rate=first.sampleRate,channels=Math.max(first.numberOfChannels,second.numberOfChannels),ctx=new (window.AudioContext||window.webkitAudioContext)(),out=ctx.createBuffer(channels,first.length+second.length,rate);for(let c=0;c<channels;c++){const a=first.getChannelData(Math.min(c,first.numberOfChannels-1)),b=second.getChannelData(Math.min(c,second.numberOfChannels-1)),dst=out.getChannelData(c);dst.set(a,0);dst.set(b,first.length);}ctx.close();return out;}
+function performVoiceEdit(action){
+ if(!voiceBuffer)return;const [a,b]=selectedVoiceBounds();if(!(b>a)){voiceMessage("Selecciona un fragmento primero.",true);return;}
+ if(action==="copy"){voiceClipboard=sliceVoiceBuffer(voiceBuffer,a,b);refreshVoiceEditButtons();voiceMessage("Fragmento copiado.");return;}
+ if(action==="cut"){voiceClipboard=sliceVoiceBuffer(voiceBuffer,a,b);pushVoiceHistory();const left=sliceVoiceBuffer(voiceBuffer,0,a),right=sliceVoiceBuffer(voiceBuffer,b,voiceDuration);if(!left.length||!right.length){voiceMessage("No se puede cortar todo el audio. Usa el recorte para conservar el fragmento deseado.",true);return;}setVoiceBuffer(joinVoiceBuffers(left,right),"Fragmento cortado.");voiceSplitPoints=[];return;}
+ if(action==="paste"){if(!voiceClipboard)return;pushVoiceHistory();const left=sliceVoiceBuffer(voiceBuffer,0,a),right=sliceVoiceBuffer(voiceBuffer,b,voiceDuration);setVoiceBuffer(joinVoiceBuffers(joinVoiceBuffers(left,voiceClipboard),right),"Fragmento pegado en la selección.");voiceSplitPoints=[];return;}
+ if(action==="split"){pushVoiceHistory();const pieces=[];if(a>0)pieces.push(sliceVoiceBuffer(voiceBuffer,0,a));pieces.push(sliceVoiceBuffer(voiceBuffer,a,b));if(b<voiceDuration)pieces.push(sliceVoiceBuffer(voiceBuffer,b,voiceDuration));voiceClips=pieces.filter(p=>p.length>0);voiceSplitPoints=[a,b];const combined=composeVoiceClips(voiceClips);setVoiceBuffer(combined,"Selección dividida en clips independientes. Ahora puedes reordenarlos.");return;}
+}
+function undoVoiceEdit(){if(!voiceUndoStack.length)return;voiceRedoStack.push(cloneAudioBuffer(voiceBuffer));setVoiceBuffer(voiceUndoStack.pop(),"Cambio deshecho.");refreshVoiceEditButtons();}
+function redoVoiceEdit(){if(!voiceRedoStack.length)return;voiceUndoStack.push(cloneAudioBuffer(voiceBuffer));setVoiceBuffer(voiceRedoStack.pop(),"Cambio restaurado.");refreshVoiceEditButtons();}
+
 async function loadVoiceBlob(blob,name){
  if(!blob||!blob.size)throw Error("El archivo de audio está vacío.");
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error("Este navegador no admite Web Audio API.");
  const ctx=new Ctx();try{const bytes=await blob.arrayBuffer();voiceBuffer=await ctx.decodeAudioData(bytes.slice(0));}finally{await ctx.close().catch(()=>{});}
- voiceBlob=blob;voiceDuration=voiceBuffer.duration;voiceReleaseUrl();voiceUrl=URL.createObjectURL(blob);
+ voiceBlob=blob;voiceDuration=voiceBuffer.duration;voiceUndoStack=[];voiceRedoStack=[];voiceClipboard=null;voiceSplitPoints=[];voiceClips=[voiceBuffer];voiceReleaseUrl();voiceUrl=URL.createObjectURL(blob);
  const player=$("voicePlayer");player.src=voiceUrl;player.classList.remove("hidden");$("voiceEmpty").classList.add("hidden");
  $("voiceFileMeta").textContent=`${name||"Audio"} · ${formatDuration(voiceDuration)} · ${formatBytes(blob.size)}`;
- const start=$("voiceTrimStart"),end=$("voiceTrimEnd");start.max=voiceDuration;end.max=voiceDuration;start.value=0;end.value=voiceDuration;start.disabled=end.disabled=false;$("voiceVolume").disabled=false;
- $("exportVoice").disabled=false;$("saveVoiceProject").disabled=false;updateVoiceSelection();voiceMessage("Audio cargado y listo para editar.");
+ const start=$("voiceTrimStart"),end=$("voiceTrimEnd");start.max=voiceDuration;end.max=voiceDuration;start.value=0;end.value=voiceDuration;start.disabled=end.disabled=false;["voiceVolume","voiceFadeIn","voiceFadeOut","voiceNormalize"].forEach(id=>$(id).disabled=false);$("voiceFadeIn").max=Math.min(5,voiceDuration/2);$("voiceFadeOut").max=Math.min(5,voiceDuration/2);$("voiceFadeIn").value=0;$("voiceFadeOut").value=0;$("voiceNormalize").checked=false;
+ $("exportVoice").disabled=false;$("saveVoiceProject").disabled=false;
+ ["waveSelectAll","waveApplySelection","waveResetSelection"].forEach(id=>$(id).disabled=false);
+ waveRange={start:0,end:1};updateVoiceSelection();drawVoiceWave();updateWaveSelectionLabel();refreshVoiceEditButtons();voiceMessage("Audio cargado. Puedes seleccionar fragmentos directamente en la forma de onda.");
 }
-function updateVoiceSelection(){const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),v=Number($("voiceVolume").value);$("voiceTrimStartLabel").textContent=a.toFixed(1)+" s";$("voiceTrimEndLabel").textContent=b.toFixed(1)+" s";$("voiceVolumeLabel").textContent=v+"%";$("voiceSelection").textContent=b>a?`Selección: ${formatDuration(b-a)} · ${a.toFixed(1)}–${b.toFixed(1)} s`:"El final debe ser posterior al inicio.";$("exportVoice").disabled=!(voiceBuffer&&b>a);}
-function audioBufferToWav(buffer,start,end,gain){const rate=buffer.sampleRate,from=Math.max(0,Math.floor(start*rate)),to=Math.min(buffer.length,Math.floor(end*rate)),length=to-from,channels=Math.min(buffer.numberOfChannels,2);if(length<=0)throw Error("El intervalo seleccionado no contiene audio.");const bytes=44+length*channels*2,ab=new ArrayBuffer(bytes),v=new DataView(ab);const write=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};write(0,"RIFF");v.setUint32(4,bytes-8,true);write(8,"WAVE");write(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,rate,true);v.setUint32(28,rate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);write(36,"data");v.setUint32(40,length*channels*2,true);let offset=44;for(let i=0;i<length;i++)for(let c=0;c<channels;c++){const sample=Math.max(-1,Math.min(1,buffer.getChannelData(c)[from+i]*gain));v.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2;}return new Blob([ab],{type:"audio/wav"});}
-async function exportVoice(){try{const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),gain=Number($("voiceVolume").value)/100;if(!(b>a))throw Error("Ajusta el inicio y el final del recorte.");const out=audioBufferToWav(voiceBuffer,a,b,gain),url=URL.createObjectURL(out),link=document.createElement("a");link.href=url;link.download="KREOVA_Voice_"+Date.now()+".wav";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);voiceMessage("WAV exportado correctamente.");}catch(e){voiceMessage(e.message||"No se pudo exportar el audio.",true);}}
-async function saveVoiceToProject(){try{let projects=await getAll(),project=projects.find(p=>p.type==="voice");if(!project){const now=Date.now();project={id:uid(),name:"KREOVA Voice",type:"voice",createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}};await putProject(project);}const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),gain=Number($("voiceVolume").value)/100,blob=audioBufferToWav(voiceBuffer,a,b,gain);await putAsset({id:uid(),projectId:project.id,name:"KREOVA_Voice_"+new Date().toISOString().replace(/[:.]/g,"-")+".wav",type:"audio/wav",kind:"audio",size:blob.size,blob});project.updatedAt=Date.now();await putProject(project);await render();voiceMessage("Audio WAV guardado en Mis proyectos → KREOVA Voice.");toast("Audio guardado en el proyecto Voice.");}catch(e){voiceMessage(e.message||"No se pudo guardar el audio.",true);}}
+function updateVoiceSelection(){const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),v=Number($("voiceVolume").value),fi=Number($("voiceFadeIn").value),fo=Number($("voiceFadeOut").value);$("voiceTrimStartLabel").textContent=a.toFixed(1)+" s";$("voiceTrimEndLabel").textContent=b.toFixed(1)+" s";$("voiceVolumeLabel").textContent=v+"%";$("voiceFadeInLabel").textContent=fi.toFixed(1)+" s";$("voiceFadeOutLabel").textContent=fo.toFixed(1)+" s";$("voiceSelection").textContent=b>a?`Selección: ${formatDuration(b-a)} · ${a.toFixed(1)}–${b.toFixed(1)} s`:"El final debe ser posterior al inicio.";$("exportVoice").disabled=!(voiceBuffer&&b>a);}
+function audioBufferToWav(buffer,start,end,gain,fadeIn=0,fadeOut=0,normalize=false){const rate=buffer.sampleRate,from=Math.max(0,Math.floor(start*rate)),to=Math.min(buffer.length,Math.floor(end*rate)),length=to-from,channels=Math.min(buffer.numberOfChannels,2);if(length<=0)throw Error("El intervalo seleccionado no contiene audio.");let peak=0;if(normalize){for(let c=0;c<channels;c++){const data=buffer.getChannelData(c);for(let i=from;i<to;i++)peak=Math.max(peak,Math.abs(data[i]));}}const norm=normalize&&peak>0?0.8912509/peak:1,fi=Math.min(length/2,Math.max(0,fadeIn*rate)),fo=Math.min(length/2,Math.max(0,fadeOut*rate));const bytes=44+length*channels*2,ab=new ArrayBuffer(bytes),v=new DataView(ab);const write=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};write(0,"RIFF");v.setUint32(4,bytes-8,true);write(8,"WAVE");write(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,rate,true);v.setUint32(28,rate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);write(36,"data");v.setUint32(40,length*channels*2,true);let offset=44;for(let i=0;i<length;i++){let fade=1;if(fi>0&&i<fi)fade=Math.min(fade,i/fi);if(fo>0&&i>length-fo)fade=Math.min(fade,(length-i)/fo);for(let c=0;c<channels;c++){const sample=Math.max(-1,Math.min(1,buffer.getChannelData(c)[from+i]*gain*norm*fade));v.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2;}}return new Blob([ab],{type:"audio/wav"});}
+async function exportVoice(){try{const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),gain=Number($("voiceVolume").value)/100,fi=Number($("voiceFadeIn").value),fo=Number($("voiceFadeOut").value),norm=$("voiceNormalize").checked;if(!(b>a))throw Error("Ajusta el inicio y el final del recorte.");const out=audioBufferToWav(voiceBuffer,a,b,gain,fi,fo,norm),url=URL.createObjectURL(out),link=document.createElement("a");link.href=url;link.download="KREOVA_Voice_"+Date.now()+".wav";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);voiceMessage("WAV exportado correctamente.");}catch(e){voiceMessage(e.message||"No se pudo exportar el audio.",true);}}
+async function saveVoiceToProject(){try{let projects=await getAll(),project=projects.find(p=>p.type==="voice");if(!project){const now=Date.now();project={id:uid(),name:"KREOVA Voice",type:"voice",createdAt:now,updatedAt:now,version:1,content:{timeline:[],assets:[],notes:""}};await putProject(project);}const a=Number($("voiceTrimStart").value),b=Number($("voiceTrimEnd").value),gain=Number($("voiceVolume").value)/100,fi=Number($("voiceFadeIn").value),fo=Number($("voiceFadeOut").value),norm=$("voiceNormalize").checked,blob=audioBufferToWav(voiceBuffer,a,b,gain,fi,fo,norm);await putAsset({id:uid(),projectId:project.id,name:"KREOVA_Voice_"+new Date().toISOString().replace(/[:.]/g,"-")+".wav",type:"audio/wav",kind:"audio",size:blob.size,blob});project.updatedAt=Date.now();await putProject(project);await render();voiceMessage("Audio WAV guardado en Mis proyectos → KREOVA Voice.");toast("Audio guardado en el proyecto Voice.");}catch(e){voiceMessage(e.message||"No se pudo guardar el audio.",true);}}
 async function startVoiceRecording(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error("El navegador no ofrece acceso al micrófono. Comprueba HTTPS y los permisos.");voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const preferred=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"],mime=preferred.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);voiceChunks=[];voiceRecorder.ondataavailable=e=>{if(e.data?.size)voiceChunks.push(e.data);};voiceRecorder.onerror=e=>voiceMessage(e.error?.message||"Error durante la grabación.",true);voiceRecorder.onstop=async()=>{try{const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});await loadVoiceBlob(blob,"Grabación "+new Date().toLocaleString("es-GT"));}catch(e){voiceMessage("No se pudo leer la grabación: "+e.message,true);}finally{voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;$("startRecording").disabled=false;$("voiceRecordStatus").textContent="En espera";$("recordHint").textContent="La grabación se procesa localmente";}};voiceRecorder.start(250);voiceStartedAt=Date.now();$("startRecording").disabled=true;$("stopRecording").disabled=false;$("recordLight").classList.add("recording");$("voiceRecordStatus").textContent="Grabando";$("recordHint").textContent="Pulsa Detener para finalizar";voiceTimer=setInterval(()=>$("recordTimer").textContent=voiceClock((Date.now()-voiceStartedAt)/1000),250);voiceMessage("Grabación en curso.");}catch(e){voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceMessage(e.message||"No se pudo iniciar la grabación.",true);}}
 function stopVoiceRecording(){if(voiceRecorder&&voiceRecorder.state!=="inactive"){voiceRecorder.stop();}clearInterval(voiceTimer);$("stopRecording").disabled=true;$("recordLight").classList.remove("recording");$("voiceRecordStatus").textContent="Procesando";$("recordHint").textContent="Preparando el audio grabado…";}
 function initVoice(){
  $("startRecording").onclick=startVoiceRecording;$("stopRecording").onclick=stopVoiceRecording;$("importAudio").onclick=()=>$("voiceFileInput").click();
  $("voiceFileInput").onchange=async e=>{const f=e.target.files[0];if(f){try{await loadVoiceBlob(f,f.name);}catch(err){voiceMessage(err.message||"Formato de audio no compatible.",true);}}e.target.value="";};
- ["voiceTrimStart","voiceTrimEnd","voiceVolume"].forEach(id=>$(id).oninput=updateVoiceSelection);$("exportVoice").onclick=exportVoice;$("saveVoiceProject").onclick=saveVoiceToProject;
+ ["voiceTrimStart","voiceTrimEnd","voiceVolume","voiceFadeIn","voiceFadeOut","voiceNormalize"].forEach(id=>$(id).addEventListener("input",()=>{updateVoiceSelection();if(voiceBuffer){drawVoiceWave();refreshVoiceEditButtons();}}));initWaveEditor();
+ $("voiceCut").onclick=()=>performVoiceEdit("cut");$("voiceCopy").onclick=()=>performVoiceEdit("copy");$("voicePaste").onclick=()=>performVoiceEdit("paste");$("voiceSplit").onclick=()=>performVoiceEdit("split");
+ $("voiceUndo").onclick=undoVoiceEdit;$("voiceRedo").onclick=redoVoiceEdit;
+ $("exportVoice").onclick=exportVoice;$("saveVoiceProject").onclick=saveVoiceToProject;
+ $("addVoiceTracks").onclick=()=>$("voiceTrackFiles").click();
+ $("voiceTrackFiles").onchange=async e=>{try{await addVoiceTrackFiles(e.target.files);}catch(err){$("voiceMixStatus").textContent=err.message||"No se pudieron cargar las pistas.";}e.target.value="";};
+ $("exportVoiceMix").onclick=async()=>{try{await exportVoiceMultitrack();}catch(err){$("voiceMixStatus").textContent=err.message||"No se pudo exportar la mezcla."; $("exportVoiceMix").disabled=false;}};
+ renderVoiceTracks();
 }
 
 async function init(){try{db=await openDB();}catch(e){console.error(e);toast("No se pudo iniciar IndexedDB.");return;}await render();
@@ -388,7 +487,7 @@ const edrop=$("enhanceDrop");["dragenter","dragover"].forEach(ev=>edrop.addEvent
 getCachedModel().then(m=>{if(m)$("aiModelStatus").textContent="Modelo IA guardado en este dispositivo · listo";}).catch(()=>{});
 // PWA: instalación y estado de conexión. No modifica ni reinicializa IndexedDB.
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js?v=0.8.1",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
+ navigator.serviceWorker.register("./sw.js?v=0.8.2",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});}).catch(console.warn);
 }
 const installButton=$("installApp");
 let installPrompt=null;
@@ -399,3 +498,36 @@ function updateConnectionStatus(){const status=$("connectionStatus");if(!status)
 window.addEventListener("online",updateConnectionStatus);window.addEventListener("offline",updateConnectionStatus);updateConnectionStatus();
 }
 document.addEventListener("DOMContentLoaded",init);
+/* KREOVA Voice multitrack mixer */
+let voiceTracks=[],voiceTrackId=0;
+function renderVoiceTracks(){
+ const host=$("voiceTrackList");if(!host)return;
+ if(!voiceTracks.length){host.innerHTML='<p class="helper">Añade dos o más archivos de audio para comenzar una mezcla multipista.</p>';$("exportVoiceMix").disabled=true;return;}
+ host.innerHTML=voiceTracks.map(t=>`<div class="voice-track ${t.muted?'muted':''}" data-track="${t.id}">
+  <div class="voice-track-head"><strong>${escapeVoiceText(t.name)}</strong><button class="secondary small" data-remove-track="${t.id}">Quitar</button></div>
+  <div class="voice-track-controls"><label>Volumen</label><input type="range" min="0" max="200" value="${t.volume}" data-track-volume="${t.id}"><strong>${t.volume}%</strong></div>
+  <div class="voice-track-head"><small>${formatDuration(t.buffer.duration)} · ${t.buffer.numberOfChannels} canal(es)</small><button class="secondary small" data-mute-track="${t.id}">${t.muted?'Activar':'Silenciar'}</button></div>
+ </div>`).join("");
+ host.querySelectorAll("[data-track-volume]").forEach(el=>el.addEventListener("input",()=>{const t=voiceTracks.find(x=>x.id===Number(el.dataset.trackVolume));if(t){t.volume=Number(el.value);renderVoiceTracks();}}));
+ host.querySelectorAll("[data-mute-track]").forEach(el=>el.addEventListener("click",()=>{const t=voiceTracks.find(x=>x.id===Number(el.dataset.muteTrack));if(t){t.muted=!t.muted;renderVoiceTracks();}}));
+ host.querySelectorAll("[data-remove-track]").forEach(el=>el.addEventListener("click",()=>{voiceTracks=voiceTracks.filter(t=>t.id!==Number(el.dataset.removeTrack));renderVoiceTracks();}));
+ $("exportVoiceMix").disabled=!voiceTracks.length;
+}
+function escapeVoiceText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function addVoiceTrackFiles(fileList){
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw Error("Web Audio API no disponible.");
+ for(const file of Array.from(fileList||[])){
+  if(!file.type.startsWith("audio/"))continue;
+  const ctx=new Ctx();try{const decoded=await ctx.decodeAudioData((await file.arrayBuffer()).slice(0));voiceTracks.push({id:++voiceTrackId,name:file.name,buffer:decoded,volume:100,muted:false});}finally{await ctx.close().catch(()=>{});}
+ }
+ renderVoiceTracks();$("voiceMixStatus").textContent=`${voiceTracks.length} pista(s) cargada(s). La mezcla comienza al inicio y cada archivo conserva su duración original.`;
+}
+async function exportVoiceMultitrack(){
+ if(!voiceTracks.length)return;
+ const rate=Math.max(...voiceTracks.map(t=>t.buffer.sampleRate)),channels=Math.min(2,Math.max(...voiceTracks.map(t=>t.buffer.numberOfChannels))),duration=Math.max(...voiceTracks.map(t=>t.buffer.duration)),length=Math.ceil(duration*rate);
+ const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)throw Error("Este navegador no admite exportación multipista.");
+ const ctx=new Offline(channels,length,rate);
+ for(const track of voiceTracks){if(track.muted||track.volume===0)continue;const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=track.buffer;gain.gain.value=track.volume/100;source.connect(gain).connect(ctx.destination);source.start(0);}
+ $("exportVoiceMix").disabled=true;$("voiceMixStatus").textContent="Procesando mezcla…";
+ try{const mixed=await ctx.startRendering(),wav=audioBufferToWav(mixed,0,mixed.duration,1,0,0,false),url=URL.createObjectURL(wav),a=document.createElement("a");a.href=url;a.download="KREOVA-mezcla-multipista.wav";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);$("voiceMixStatus").textContent=`Mezcla exportada · ${formatDuration(mixed.duration)} · WAV`;}finally{$("exportVoiceMix").disabled=false;}
+}
