@@ -186,7 +186,7 @@ Referencia de implementación: Web Audio API (`GainNode`, `DynamicsCompressorNod
 - No requiere backend ni conexión externa.
 
 
-## KREOVA PWA 1.0.0 — Audio Engine
+## KREOVA PWA 1.1.0 — Audio Engine
 
 - Se separan las primitivas de construcción del grafo Web Audio en `audio-engine.js`, independientes de la interfaz y del transporte de la aplicación.
 - El motor recibe un `AudioContext` y opciones desde la capa de aplicación; no crea permisos, controles DOM ni estado de proyecto.
@@ -200,3 +200,24 @@ Referencia de implementación: Web Audio API (`GainNode`, `DynamicsCompressorNod
 - audiojs/web-audio-api: separación entre grafo, nodos y DSP. https://github.com/audiojs/web-audio-api (MIT; implementación para Node.js, no dependencia incluida en KREOVA).
 
 KREOVA no incorpora ni copia código de esos proyectos en esta versión; se utilizan como referencias de diseño.
+
+
+## KREOVA 1.1.0 — Effects Studio
+
+- FX Rack por pista: Reverb, Delay, Chorus y Distorsión con bypass individual y mezcla wet/dry.
+- Controles de tiempo de delay y drive de distorsión.
+- Efectos conectados al grafo de reproducción y al render offline WAV.
+- Accesos rápidos visibles para Master Audio, FX Rack, EQ y línea de tiempo; controles para abrir/cerrar paneles.
+- Procesamiento local con Web Audio API, sin servicio backend.
+
+Referencias de diseño consultadas: [Tone.js](https://github.com/Tonejs/Tone.js) (MIT), [waveform-playlist](https://github.com/naomiaro/waveform-playlist) (MIT) y [delislt/audio-editor](https://github.com/delislt/audio-editor) (MIT). Se tomaron como referencia la organización modular del grafo, el uso de efectos por pista y la equivalencia entre reproducción y render offline. La implementación de KREOVA usa Web Audio API nativa y no copia sus paquetes.
+
+
+## KREOVA PWA 1.2.0 — Feature Hub & Studio Navigation
+
+- Se incorpora una vista independiente KREOVA Studio para el editor multipista, separada de KREOVA Enhance.
+- Se añade un Centro de control en Inicio con accesos directos a las funciones existentes de proyectos, voz, multipista, mezcla, conversión y mejora de imagen.
+- Los accesos directos ejecutan los controles existentes o navegan al panel correspondiente; no son botones decorativos.
+- En KREOVA Studio se agrupan accesos a línea de tiempo, automatización, EQ de cinco bandas, FX Rack, Master Audio, paneles de pista, reproducción y exportación WAV.
+- Se conserva el procesamiento local y la arquitectura PWA.
+- Referencias de diseño consultadas: Toneflix Studio (MIT), waveform-playlist (MIT) y delislt/audio-editor (MIT). KREOVA no copia sus implementaciones; adopta patrones de navegación modular, edición multipista y accesos a herramientas.

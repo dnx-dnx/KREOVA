@@ -199,3 +199,32 @@ input[type=range]{padding:0;accent-color:#39cce5}
 .track-eq-grid button{grid-column:1/-1;justify-self:start}
 @media(max-width:760px){.track-eq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.track-eq-grid{grid-template-columns:1fr}}
+
+
+/* KREOVA 1.1.0 — visible effects controls */
+.track-effects{border:1px solid rgba(69,200,232,.25);border-radius:10px;background:rgba(9,18,33,.68);padding:8px 10px}
+.track-effects summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#72d8f0;min-height:30px;display:flex;align-items:center}
+.track-effects-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 0 3px}
+.fx-control,.fx-extra{display:grid;gap:6px;padding:9px;border:1px solid rgba(120,150,190,.18);border-radius:8px;background:rgba(255,255,255,.025);font-size:.75rem;min-width:0}
+.fx-control>label:first-child{display:flex;align-items:center;gap:7px}.fx-control input[type=checkbox]{accent-color:#45c8e8;width:17px;height:17px}
+.fx-mix{display:grid;grid-template-columns:auto auto;gap:4px 8px;align-items:center}.fx-mix input{grid-column:1/-1;width:100%}.fx-mix output,.fx-extra output{color:#72d8f0;font-variant-numeric:tabular-nums}
+.fx-extra{grid-column:1/-1}.fx-extra input{width:100%}.track-effects-grid>button{justify-self:start;grid-column:1/-1}
+.studio-quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.studio-quick-actions button{min-height:38px}
+@media(max-width:480px){.track-effects-grid{grid-template-columns:1fr}.fx-extra{grid-column:auto}}
+
+
+/* KREOVA 1.2.0 — Feature Hub & Studio navigation */
+.feature-hub{margin-top:18px;border-color:rgba(67,217,238,.28)}
+.feature-category{padding:13px 0;border-top:1px solid var(--line)}
+.feature-category h3{font-size:12px;color:#b9c9df;margin:0 0 10px}
+.feature-launch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.feature-launch{min-height:44px;text-align:left;white-space:normal;line-height:1.35;display:flex;align-items:center;justify-content:flex-start}
+.feature-launch:hover{border-color:var(--cyan);background:#172b42;transform:translateY(-1px)}
+.studio-function-panel{margin-bottom:16px}
+.studio-launch-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#studioView #voiceMultitrackPanel{width:100%}
+#studioView .multitrack-toolbar{display:flex;flex-wrap:wrap;gap:8px}
+#studioView .multitrack-toolbar button{min-height:40px}
+@media(max-width:950px){.feature-launch-grid,.studio-launch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.feature-launch-grid,.studio-launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.feature-launch{min-height:48px;padding:10px;font-size:11px}.feature-hub .panel-head{align-items:flex-start}}
+@media(max-width:380px){.feature-launch-grid,.studio-launch-grid{grid-template-columns:1fr}}

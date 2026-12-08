@@ -1,4 +1,4 @@
-/* KREOVA Audio Engine 1.0.0
+/* KREOVA Audio Engine 1.2.0
  * Context-injected, UI-independent Web Audio graph primitives.
  * Design follows the modular AudioNode graph model used by Web Audio API,
  * with graph construction separated from application/UI orchestration.
@@ -17,7 +17,7 @@
   class AudioEngine {
     constructor(options = {}) {
       this.eqBands = options.eqBands || DEFAULT_EQ_BANDS;
-      this.version = '1.0.0';
+      this.version = '1.2.0';
     }
 
     createTrackEQ(context, track) {
@@ -36,12 +36,44 @@
       return filters;
     }
 
-    connectTrackEQ(source, panNode, destination, context, track) {
+    createTrackEffects(context, settings = {}) {
+      const defaults = { reverb:false, reverbMix:25, delay:false, delayMix:20, delayTime:280, chorus:false, chorusMix:18, distortion:false, distortionMix:12, drive:18 };
+      const state = { ...defaults, ...(settings || {}) };
+      const input = context.createGain();
+      let current = input;
+      const nodes = {};
+      const makeStage = (key, processor, enabled, mix) => {
+        const dry = context.createGain(), wet = context.createGain(), sum = context.createGain();
+        current.connect(dry); dry.connect(sum); current.connect(wet); wet.connect(processor); processor.connect(sum);
+        dry.gain.value = enabled ? 1 - mix : 1;
+        wet.gain.value = enabled ? mix : 0;
+        nodes[key] = { dry, wet, processor };
+        current = sum;
+      };
+      const curve = (amount) => { const n=2048, c=new Float32Array(n), k=Math.max(1,amount); for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c; };
+      const distortion = context.createWaveShaper(); distortion.curve=curve(state.drive); distortion.oversample='4x';
+      makeStage('distortion',distortion,state.distortion,Math.max(0,Math.min(1,state.distortionMix/100)));
+      const delay = context.createDelay(2); delay.delayTime.value=Math.max(.02,Math.min(1.5,state.delayTime/1000));
+      const feedback=context.createGain(); feedback.gain.value=.24; delay.connect(feedback).connect(delay);
+      makeStage('delay',delay,state.delay,Math.max(0,Math.min(.65,state.delayMix/100)));
+      const convolver=context.createConvolver(); const impulseLength=Math.floor(context.sampleRate*1.35), impulse=context.createBuffer(2,impulseLength,context.sampleRate);
+      for(let ch=0;ch<2;ch++){const data=impulse.getChannelData(ch);for(let i=0;i<impulseLength;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/impulseLength,2.7);}
+      convolver.buffer=impulse; makeStage('reverb',convolver,state.reverb,Math.max(0,Math.min(.8,state.reverbMix/100)));
+      const chorusDelay=context.createDelay(.08); chorusDelay.delayTime.value=.022;
+      const lfo=context.createOscillator(),lfoGain=context.createGain(); lfo.frequency.value=.8; lfoGain.gain.value=.008; lfo.connect(lfoGain).connect(chorusDelay.delayTime); lfo.start();
+      makeStage('chorus',chorusDelay,state.chorus,Math.max(0,Math.min(.7,state.chorusMix/100)));
+      const output=current;
+      const set = (key, enabled, mix, value) => { const stage=nodes[key]; if(!stage)return; const m=Math.max(0,Math.min(.85,Number(mix)/100));stage.dry.gain.setTargetAtTime(enabled?1-m:1,context.currentTime,.02);stage.wet.gain.setTargetAtTime(enabled?m:0,context.currentTime,.02); if(key==='delay' && Number.isFinite(Number(value))) delay.delayTime.setTargetAtTime(Math.max(.02,Math.min(1.5,Number(value)/1000)),context.currentTime,.03); if(key==='distortion' && Number.isFinite(Number(value))) distortion.curve=curve(Number(value)); };
+      return { input, output, nodes, lfo, set, dispose(){try{lfo.stop();}catch(_){} } };
+    }
+
+    connectTrackEQ(source, panNode, destination, context, track, withEffects = true) {
       if (!source || !panNode || !destination) throw new TypeError('Faltan nodos para conectar la pista.');
       const filters = this.createTrackEQ(context, track);
       panNode.connect(filters[0]);
+      if (withEffects) { const fx=this.createTrackEffects(context,track?.effects); filters[filters.length-1].connect(fx.input); fx.output.connect(destination); return { filters, fx }; }
       filters[filters.length - 1].connect(destination);
-      return filters;
+      return { filters, fx:null };
     }
 
     createMasterChain(context, settings, options = {}) {
