@@ -335,3 +335,18 @@ Referencias de diseño/arquitectura consultadas: Annota (separación de UI, time
 - Distribuciones de trabajo equilibrada, enfoque y completa.
 - Importación/exportación de preferencias JSON.
 - Los ajustes se guardan en localStorage del mismo navegador y dispositivo.
+
+
+## KREOVA 1.7.0 — MIDI Studio
+
+Se incorpora un primer secuenciador MIDI local con Piano Roll táctil, cuadrícula de 1/4 a 1/32, patrones de 2/4/8 compases, tempo configurable, síntesis Web Audio (sine, triangle, sawtooth y square), guardado local del patrón y exportación estándar `.mid`. El secuenciador es una capa nueva y no sustituye la edición de audio multipista existente.
+
+### Referencias open source consultadas
+
+- [Tone.js](https://github.com/Tonejs/Tone.js) — MIT; referencia de transporte, síntesis y programación musical con Web Audio. No se incorpora como dependencia en esta entrega.
+- [ToneFlix Studio](https://github.com/toneflix/studio) — MIT; referencia de piano roll, secuenciación y arquitectura de DAW web. No se copia código.
+- [NeonDAW](https://github.com/XanthanL/neon-daw) — MIT; referencia de flujo local, piano roll y exportación WAV. No se copia código.
+- [GridSound DAW](https://github.com/gridsound/daw) — AGPL-3.0; consultado como referencia funcional, sin incorporar código por sus obligaciones de licencia.
+- [WebAudioFont](https://github.com/surikov/webaudiofont) — licencia de recursos e instrumentos debe revisarse por separado; no se incorporan samples ni código.
+
+La implementación MIDI de esta versión es propia y usa APIs nativas del navegador.

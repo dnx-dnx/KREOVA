@@ -11,10 +11,10 @@
 <meta content="KREOVA" name="apple-mobile-web-app-title"/>
 <meta content="KREOVA — Open Creative Ecosystem" name="description"/>
 <title>KREOVA — Open Creative Ecosystem</title>
-<link href="manifest.json?v=1.6.0" rel="manifest"/>
+<link href="manifest.json?v=1.7.0" rel="manifest"/>
 <link href="icon-192.png" rel="icon" sizes="192x192" type="image/png"/>
 <link href="icon-192.png" rel="apple-touch-icon"/>
-<link href="styles.css?v=1.6.0" rel="stylesheet"/>
+<link href="styles.css?v=1.7.0" rel="stylesheet"/>
 <script>
 (function () {
   const localHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -42,7 +42,7 @@
 </nav>
 <div class="side-bottom">
 <div class="local-status"><i></i><span>Almacenamiento local activo</span></div>
-<button class="nav-item" id="openPreferences" type="button">⚙ <span>Preferencias</span></button><small>Versión 1.6.0 · KREOVA PWA</small>
+<button class="nav-item" id="openPreferences" type="button">⚙ <span>Preferencias</span></button><small>Versión 1.7.0 · KREOVA PWA</small>
 </div>
 </aside>
 <main class="main">
@@ -201,8 +201,15 @@
 <div class="result-row"><img alt="Imagen convertida" id="resultPreview"/><div class="result-actions"><strong id="resultName">imagen-convertida.png</strong><small id="resultMeta"></small><button class="primary" id="downloadConverted">↓ Descargar imagen</button></div></div>
 </section>
 </section>
-<section class="view hidden" id="studioView"><div class="page-heading"><div><div class="eyebrow">PRODUCCIÓN Y MEZCLA DE AUDIO</div><h1>KREOVA Studio</h1><p>Estudio multipista, mezcla, automatización y complementos de audio.</p></div><span class="project-tag">Audio Engine · 1.6.0</span></div><nav aria-label="Navegación rápida del módulo" class="workspace-subnav"><button class="workspace-subnav-button" data-workspace-target="voiceTimelineWrap" type="button">Línea de tiempo</button><button class="workspace-subnav-button" data-workspace-target="clipAutomation" type="button">Automatización</button><button class="workspace-subnav-button" data-workspace-target="masterAudioPanel" type="button">Master</button></nav>
-<div class="workspace-view-tools" role="group" aria-label="Controles de vista"><span>Organizar paneles</span><button class="secondary small" type="button" data-view-expand>Mostrar todo</button><button class="secondary small" type="button" data-view-collapse>Ocultar todo</button><button class="text-button small" type="button" data-view-reset>Restablecer</button></div><details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Accesos rápidos</strong><small>Atajos para las herramientas y complementos del estudio.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel studio-function-panel"><div class="panel-head"><div><h2>Funciones y complementos</h2><p>Accesos directos a todas las herramientas disponibles del estudio.</p></div></div><div class="feature-launch-grid studio-launch-grid">
+<section class="view hidden" id="studioView"><div class="page-heading"><div><div class="eyebrow">PRODUCCIÓN Y MEZCLA DE AUDIO</div><h1>KREOVA Studio</h1><p>Estudio multipista, mezcla, automatización y complementos de audio.</p></div><span class="project-tag">MIDI Studio · 1.7.0</span></div><nav aria-label="Navegación rápida del módulo" class="workspace-subnav"><button class="workspace-subnav-button" data-workspace-target="voiceTimelineWrap" type="button">Línea de tiempo</button><button class="workspace-subnav-button" data-workspace-target="clipAutomation" type="button">Automatización</button><button class="workspace-subnav-button" data-workspace-target="masterAudioPanel" type="button">Master</button></nav>
+<div class="workspace-view-tools" role="group" aria-label="Controles de vista"><span>Organizar paneles</span><button class="secondary small" type="button" data-view-expand>Mostrar todo</button><button class="secondary small" type="button" data-view-collapse>Ocultar todo</button><button class="text-button small" type="button" data-view-reset>Restablecer</button></div>
+<section class="panel midi-studio" id="midiStudioPanel"><div class="panel-head"><div><div class="eyebrow">COMPOSICIÓN MIDI</div><h2>Piano Roll · Secuenciador</h2><p>Crea melodías con notas MIDI y escúchalas con un sintetizador integrado.</p></div><span class="master-status">Local · sin servidor</span></div>
+<div class="midi-toolbar"><label>Tempo <input id="midiTempo" type="number" min="40" max="240" value="120"></label><label>Compases <select id="midiBars"><option>2</option><option selected>4</option><option>8</option></select></label><label>Cuadrícula <select id="midiGrid"><option selected value="4">1/4</option><option value="2">1/8</option><option value="1">1/16</option><option value="0.5">1/32</option></select></label><label>Instrumento <select id="midiWave"><option value="triangle">Soft Keys</option><option value="sine">Sine</option><option value="sawtooth">Lead</option><option value="square">Retro</option></select></label></div>
+<div class="midi-actions"><button class="primary" id="midiPlay">▶ Reproducir</button><button class="secondary" id="midiStop" disabled>■ Detener</button><button class="secondary" id="midiAddNote">＋ Nota</button><button class="secondary" id="midiClear">Limpiar</button><button class="secondary" id="midiExport">↓ Exportar MIDI</button></div>
+<div class="piano-roll-shell"><div class="piano-keys" id="pianoKeys"></div><div class="piano-roll-scroll"><div class="piano-roll-ruler" id="pianoRuler"></div><div class="piano-roll-grid" id="pianoGrid" role="application" aria-label="Editor Piano Roll. Toca una celda para añadir una nota y toca una nota para eliminarla."></div></div></div>
+<div class="midi-footer"><span id="midiNoteCount">0 notas</span><span id="midiStatus" role="status">Toca una celda para añadir una nota. Toca una nota dos veces para eliminarla.</span></div>
+<p class="helper">Este primer secuenciador utiliza síntesis Web Audio y guarda el patrón en este dispositivo. La exportación MIDI contiene las notas y el tempo; no incluye audio.</p></section>
+<details class="workspace-accordion"><summary><span class="workspace-accordion-copy"><strong>Accesos rápidos</strong><small>Atajos para las herramientas y complementos del estudio.</small></span><span aria-hidden="true" class="workspace-accordion-marker">＋</span></summary><section class="panel studio-function-panel"><div class="panel-head"><div><h2>Funciones y complementos</h2><p>Accesos directos a todas las herramientas disponibles del estudio.</p></div></div><div class="feature-launch-grid studio-launch-grid">
 <button class="secondary feature-launch" data-feature-action="addVoiceTracks" data-feature-view="studio">＋ Añadir pistas</button>
 <button class="secondary feature-launch" data-feature-action="focusTimeline" data-feature-view="studio">Línea de tiempo</button>
 <button class="secondary feature-launch" data-feature-action="openMasterPanel" data-feature-view="studio">Master Audio</button>
@@ -323,7 +330,7 @@
 </div><div class="dialog-actions"><button class="secondary" id="resetPreferences" type="button">Restablecer</button><button class="primary" id="savePreferences" type="button">Guardar preferencias</button></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="audio-engine.js?v=1.6.0"></script>
-<script src="app.js?v=1.6.0"></script>
+<script src="audio-engine.js?v=1.7.0"></script>
+<script src="app.js?v=1.7.0"></script>
 </body>
 </html>

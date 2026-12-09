@@ -1,4 +1,4 @@
-/* KREOVA Audio Engine 1.5.0
+/* KREOVA Audio Engine 1.7.0
  * Context-injected, UI-independent Web Audio graph primitives.
  * Design follows the modular AudioNode graph model used by Web Audio API,
  * with graph construction separated from application/UI orchestration.
@@ -17,7 +17,7 @@
   class AudioEngine {
     constructor(options = {}) {
       this.eqBands = options.eqBands || DEFAULT_EQ_BANDS;
-      this.version = '1.5.0';
+      this.version = '1.7.0';
     }
 
     createTrackEQ(context, track) {
